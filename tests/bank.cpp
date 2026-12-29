@@ -44,49 +44,78 @@ int main()
 {
     LfoBank bank{};
     bank.visible = true;
-    bank.assigned = 15;
-    for (u32 mask = 0; mask < 16; ++mask) {
-        bank.enabled = mask;
-        for (u32 front = 0; front < 4; ++front) {
-            bank.selected = front;
-            const auto m4 = control(bank, {4, 0, false});
-            CHECK(control(bank, {4, 0, true}).action == A::Menu);
-            u32 count = 0;
-            for (u32 i = 0; i < 4; ++i) {
-                count += (mask >> i) & 1;
+    // Every empty/off/on combination, even when all assigned slots are off.
+    for (u32 pool = 0; pool < 16; ++pool) {
+        for (u32 mask = 0; mask < 16; ++mask) {
+            if (mask & ~pool) {
+                continue;
             }
-            if (!count || (count == 1 && (mask & (1u << front)))) {
-                CHECK(m4.action == A::Stock);
-            } else {
-                u32 expected = (front + 1) % 4;
-                while (!(mask & (1u << expected))) {
-                    expected = (expected + 1) % 4;
+            bank.assigned = pool;
+            bank.enabled = mask;
+            const bool many = pool && (pool & (pool - 1));
+            for (u32 front = 0; front < 4; ++front) {
+                bank.selected = front;
+                const bool empty = !(pool & (1u << front));
+                u32 expected = front;
+                if (pool) {
+                    do {
+                        expected = (expected + 1) % 4;
+                    } while (!(pool & (1u << expected)));
                 }
-                CHECK(m4.action == A::Show && m4.slot == expected);
-            }
-            writes = 0;
-            draw(bank, canvas);
-            CHECK((writes > 0) == (count > 1));
-            if (count > 1) {
-                for (u32 i = 0; i < 4; ++i) {
-                    const u32 x = 377 + 22 * i;
-                    CHECK(image[205][x] == (i == front ? 255 : 0));
-                    CHECK(image[195][x] == (i == front ? 35 : 0));
-                    CHECK(image[194][x] == 0 && image[215][x] == 0);
-                    CHECK(image[205][x + 20] == 0);
-                    CHECK(image[196][x + 10] == (i == front ? 255 : 0));
-                    CHECK(image[213][x + 10] == (i == front ? 255 : 0));
+                const auto m4 = control(bank, {4, 0, false});
+                CHECK(control(bank, {4, 0, true}).action == A::Menu);
+                if (many || (pool && empty)) {
+                    CHECK(m4.action == A::Show && m4.slot == expected);
+                } else {
+                    CHECK(m4.action == A::Stock);
                 }
+                writes = 0;
+                draw(bank, canvas);
+                CHECK((writes > 0) == many);
+                if (many) {
+                    for (u32 i = 0; i < 4; ++i) {
+                        const u32 x = 390 + 22 * i;
+                        CHECK(image[205][x] == (i == front ? 255 : 0));
+                        CHECK(image[195][x] == (i == front ? 35 : 0));
+                        CHECK(!image[194][x] && !image[215][x] && !image[205][x + 20]);
+                        CHECK(image[196][x + 10] == (i == front ? 255 : 0));
+                        CHECK(image[213][x + 10] == (i == front ? 255 : 0));
+                        if (i != front) {
+                            u32 peak = 0;
+                            for (u32 y = 195; y < 215; ++y) {
+                                for (u32 j = x; j < x + 20; ++j) {
+                                    if (image[y][j] > peak) peak = image[y][j];
+                                }
+                            }
+                            const u32 bit = 1u << i;
+                            CHECK(peak == ((mask & bit) ? 198u : ((pool & bit) ? 110u : 50u)));
+                        }
+                    }
+                }
+                bank.visible = false;
+                CHECK(control(bank, {4, 0, false}).action == (pool && empty ? A::Show : A::Stock));
+                bank.visible = true;
+                bank.menu = true;
+                CHECK(control(bank, {4, 0, false}).action == (pool && empty ? A::Show : A::Close));
+                const bool on = mask & (1u << front);
+                CHECK(control(bank, {front, 0, false}).action == (empty ? A::Stay : A::Show));
+                CHECK(control(bank, {front, 0, true}).action == (empty ? A::Stay : A::Toggle));
+                for (i32 steps = -2; steps <= 2; ++steps) {
+                    if (!steps) continue;
+                    const auto edit = control(bank, {front, steps, true});
+                    if (empty || (steps > 0) == on) {
+                        CHECK(edit.action == A::Stay);
+                    } else {
+                        CHECK(edit.action == A::Toggle && edit.slot == front);
+                    }
+                }
+                bank.menu = false;
             }
-            bank.visible = false;
-            CHECK(control(bank, {4, 0, false}).action ==
-                  (mask && !(mask & (1u << front)) ? A::Show : A::Stock));
-            bank.visible = true;
         }
     }
     bank = {};
     bank.visible = true;
-    CHECK(control(bank, {4, 0, false}).action == A::Menu);
+    CHECK(control(bank, {4, 0, false}).action == A::Stock);
     bank.menu = true;
     // Even when all four columns are empty the dash is visible and the
     // whole previous editor is gone. Nothing frames the lists or scrolls.
@@ -108,6 +137,7 @@ int main()
     for (u32 i = 0; i < 4; ++i) {
         CHECK(image[60][7 + i * 120] == dim[i]);
         CHECK(headingPeak(7 + i * 120) == 103);
+        CHECK(image[23][87 + i * 120] == 0 && image[28][87 + i * 120] == 0);
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {
@@ -147,6 +177,15 @@ int main()
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x) == 205);
+                // At the crest the signal is high when on, at center when bypassed.
+                CHECK(image[23][x + 80] == 198 && image[28][x + 80] == 0);
+                CHECK(image[28][x + 73] == 198 && image[28][x + 98] == 198);
+                bank.shift = true;
+                draw(bank, canvas);
+                CHECK(image[23][x + 80] == 15 && image[28][x + 80] == 220);
+                CHECK(image[18][x + 80] == 220 && image[37][x + 80] == 220);
+                CHECK(image[28][(i + 1) % 4 * 120 + 86] == 0);
+                bank.shift = false;
                 if (bank.aux) {
                     for (u32 j = 90; j < 170; ++j) {
                         for (u32 k = x; k < x + 105; ++k) {
@@ -157,6 +196,12 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
+                CHECK(image[23][x + 80] == 0 && image[28][x + 80] == 75);
+                CHECK(image[28][x + 73] == 100 && image[28][x + 98] == 100);
+                bank.shift = true;
+                draw(bank, canvas);
+                CHECK(image[23][x + 80] == 220 && image[28][x + 80] == 66);
+                bank.shift = false;
                 CHECK(image[y + 10][x] == dim[i]);
                 CHECK(image[y + 10][x + 104] == dim[i]);
                 CHECK(image[y + 10][x + 95] == (i ? dim[i] : 0));
@@ -164,7 +209,7 @@ int main()
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);
             for (u32 r = aux ? 1 : 5; r > 1; --r) {
-                const auto turn = control(bank, {i, -1, true});
+                const auto turn = control(bank, {i, -1, false});
                 CHECK(turn.action == A::Choose && turn.type == kTypes[r-2]);
                 bank.type[i] = turn.type;
             }

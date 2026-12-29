@@ -10,7 +10,7 @@ namespace extensions {
 namespace lfo_bank {
 
 /// @param mask Low four bits of the bank.
-/// @return True for any two or more enabled slots.
+/// @return True for any two or more assigned slots.
 constexpr bool multiple(u32 mask)
 {
     return (mask & (mask - 1)) != 0;
@@ -38,36 +38,36 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
     using A = LfoAction;
     const u32 slot = input.position;
     if (slot == 4) {
-        if (bank.menu) {
-            // Leave an empty or bypassed front for a running slot when possible.
-            const u32 pool = bank.enabled ? bank.enabled : bank.assigned;
-            if (pool && !(pool & (1u << bank.selected))) {
-                return {A::Show, next(bank, pool)};
-            }
-            return {A::Close};
-        }
-        if (input.shift) {
+        const u32 pool = bank.assigned;
+        if (!bank.menu && input.shift) {
             return {A::Menu};
         }
-        if (bank.enabled && (!(bank.enabled & (1u << bank.selected)) ||
-                             (bank.visible && multiple(bank.enabled)))) {
-            return {A::Show, next(bank, bank.enabled)};
+        // Bypassed pages stay in order. Only an empty page is skipped.
+        if (pool && (!(pool & (1u << bank.selected)) ||
+                     (!bank.menu && bank.visible && multiple(pool)))) {
+            return {A::Show, next(bank, pool)};
         }
-        if (bank.assigned && !(bank.assigned & (1u << bank.selected))) {
-            return {A::Show, next(bank, bank.assigned)};
+        if (bank.menu) {
+            return {A::Close};
         }
-        // A completely empty bank has no slot for stock to switch back on.
-        return {bank.visible && !bank.assigned ? A::Menu : A::Stock};
+        // With zero or one slot, stock owns both entry and the ordinary M4 tap.
+        return {A::Stock};
     }
     if (!bank.menu || slot >= 4) {
         return {A::Stock};
     }
-    const bool assigned = bank.assigned & (1u << slot);
-    if (!input.steps) {
-        if (!assigned) {
+    const u32 bit = 1u << slot;
+    const bool assigned = bank.assigned & bit;
+    if (input.shift) {
+        // A repeated turn in the same direction must not flip the switch again.
+        const bool on = bank.enabled & bit;
+        if (!assigned || (input.steps && (input.steps > 0) == on)) {
             return {A::Stay};
         }
-        return {input.shift ? A::Toggle : A::Show, slot};
+        return {A::Toggle, slot};
+    }
+    if (!input.steps) {
+        return assigned ? LfoEdit{A::Show, slot} : LfoEdit{A::Stay};
     }
     const u32 row = rowFor(bank, slot);
     const u32 last = bank.aux ? 1 : 5;

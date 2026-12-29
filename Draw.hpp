@@ -74,6 +74,52 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
     }
 }
 
+/// @brief A wave for a running LFO, a flat signal between the same terminals for bypass.
+/// @param c Bank display, cleared to black before the headings.
+/// @param x Left edge of the 28-pixel signal.
+/// @param on Whether this assigned oscillator is enabled.
+/// @param shift Invert the signal in a stock-height cursor while the knob controls power.
+inline void powerSwitch(const LfoCanvas& c, u32 x, bool on, bool shift)
+{
+    // One half-cycle, 8 by 8 coverage per pixel. Rotate it for the other half.
+    constexpr u8 kWave[14][9] = {
+        { 0,  0,  0,  0,  0, 15, 52, 52, 15},
+        { 0,  0,  0,  0,  0, 52, 64, 64, 52},
+        { 0,  0,  0,  0,  0, 52, 64, 64, 56},
+        { 0,  0,  0,  0, 10, 54, 64, 52, 15},
+        { 0,  0,  0, 17, 61, 60, 20,  0,  0},
+        { 0,  0, 17, 63, 54,  9,  0,  0,  0},
+        { 0,  4, 59, 55,  6,  0,  0,  0,  0},
+        { 0, 27, 64, 16,  0,  0,  0,  0,  0},
+        { 0, 36, 64,  0,  0,  0,  0,  0,  0},
+        { 0, 27, 64, 16,  0,  0,  0,  0,  0},
+        { 0,  4, 59, 55,  6,  0,  0,  0,  0},
+        { 0,  0, 17, 63, 54,  9,  0,  0,  0},
+        { 0,  0,  0, 17, 61, 60, 20,  0,  0},
+        { 0,  0,  0,  0, 10, 52, 64, 37,  2},
+    };
+    // Two circular terminals joined by a straight line on the same center axis.
+    constexpr u8 kFlat[5][4] = {
+        {15, 52, 52, 15}, {52, 64, 64, 52}, {52, 64, 64, 52},
+        {15, 52, 52, 15}, {0, 48, 48, 0},
+    };
+    const u8 paper = shift ? 220 : 0;
+    const u8 ink = shift ? 15 : (on ? 198 : 100);
+    if (shift) {
+        cursor(c, x - 4, 18, 36, paper);
+    }
+    for (u32 i = 0; i < 14; ++i) {
+        for (u32 j = on ? 0 : 5; j < 9; ++j) {
+            const u32 coverage = on ? kWave[i][j] : kFlat[i < 4 ? i : 4][j - 5];
+            if (coverage) {
+                const u8 gray = u8((coverage * ink + (64 - coverage) * paper + 32) >> 6);
+                c.fill(c.context, x + i, 21 + j, 1, 1, gray);
+                c.fill(c.context, x + 27 - i, 34 - j, 1, 1, gray);
+            }
+        }
+    }
+}
+
 /// @brief A 120-pixel column per encoder. All choices fit without scrolling.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
@@ -86,6 +132,9 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const u8 text = on ? 198 : 99;
         const u8 highlight = on ? kShade[i] : (kShade[i] + 1) / 2;
         label(c, left + 5, 20, kTitles + i, on ? 205 : 103, 0);
+        if (bank.assigned & (1u << i)) {
+            powerSwitch(c, left + 72, on, bank.shift);
+        }
         const u32 selected = rowFor(bank, i);
         for (u32 row = 0; row < (bank.aux ? 2u : 6u); ++row) {
             const u32 y = 50 + row * 20;
@@ -112,17 +161,19 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
         menu(bank, c);
         return;
     }
-    if (!(bank.enabled & (bank.enabled - 1))) {
+    if (!(bank.assigned & (bank.assigned - 1))) {
         return;
     }
-    c.fill(c.context, 375, 193, 90, 24, 0);
+    c.fill(c.context, 388, 193, 90, 24, 0);
     for (u32 i = 0; i < 4; ++i) {
-        const u32 x = 377 + i * 22;
+        const u32 x = 390 + i * 22;
         if (i == bank.selected) {
             cursor(c, x, 195, 20, 255);
             label(c, x, 195, kNumbers + i, 20, 255);
         } else {
-            label(c, x, 195, kNumbers + i, (bank.enabled & (1u << i)) ? 198 : 99, 0);
+            const u32 bit = 1u << i;
+            const u8 ink = (bank.enabled & bit) ? 198 : ((bank.assigned & bit) ? 110 : 50);
+            label(c, x, 195, kNumbers + i, ink, 0);
         }
     }
 }

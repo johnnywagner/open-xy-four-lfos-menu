@@ -11,22 +11,27 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 - Turn a knob to choose the type in its column. A type change enables that slot
   with fresh starting values. Instruments offer Tremolo, Value, Random, Element
   and Duck. Aux tracks use their own stock oscillator and routing.
-- **Shift + click** bypasses or resumes the slot without losing its controls.
-  Bypassed columns dim. The **–** at the top clears the assignment and its
-  controls. Sequencer locks stay with the slot number.
-- **Click** a populated column to open its editor, even if bypassed.
-  Press **M4** to leave the menu without choosing a column. This returns to a
-  running slot if the old one is off and another is running.
-- Press **M4** to enter the editor. With one running slot its normal on/off
-  gesture is available. With two or more, another press cycles through running
-  slots in order. The white box over M4 marks the editor. Dim numbers are
-  skipped. If all four are empty, another press opens the menu.
+- **Shift + click** switches an assigned LFO off or on without losing its
+  controls. Alternatively, hold Shift and turn left for off or right for on.
+  Further turns in the same direction have no effect. Bypassed slots stay
+  in the rotation and their columns dim. The **–** at the top removes a
+  slot and clears its controls. Sequencer locks stay with the slot number.
+- **Click** an assigned column to open its editor, even when switched off.
+  Press **M4** to leave the menu. If the current slot was removed, this
+  opens the next assigned slot, if any.
+- Press **M4** to enter the editor. With zero or one assigned LFO, stock
+  handles the usual M4 tap. With two or more assigned, each additional
+  press cycles through them in order, including ones switched off. Only
+  empty slots are skipped. The number strip appears only when cycling.
+  The white box marks the current editor, gray numbers mark bypassed
+  slots and the faintest numbers are empty.
 
 A controller machine that owns M4 keeps it. Keep the matching .xy and .oxy
 files together. As in Four LFOs, stock saves the front slot. The companion
-keeps the remaining slots and their locks. The engine’s existing unused-slot
-marker is an off Tremolo or Aux slot with all controls at absolute zero.
-Such a slot looks empty.
+keeps the remaining slots and their locks. An explicit assignment in the
+companion distinguishes a bypassed Tremolo or Aux LFO with all controls
+at zero from an empty slot. Older projects without this information treat
+that combination as empty.
 
 ## Development
 
@@ -50,6 +55,8 @@ cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
 visible under its numbered heading. Encoder 1 uses a thin white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and white fills. Bypassed
 and empty columns dim the heading, choices and highlight together.
+A wave by the heading indicates an active LFO. The line goes flat when
+bypassed. Holding Shift lights these controls. Empty columns have none.
 
 The display callback draws the fixed captions in `Labels.hpp`. It needs no
 additional display content. To change the labels, edit `tools/labels.swift`

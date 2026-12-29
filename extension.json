@@ -1,7 +1,7 @@
 {
   "id": "lfo_bank",
   "name": "LFO Bank",
-  "description": "Shift + M4 opens four LFO columns. Turn to choose, click to edit, Shift-click to bypass. M4 cycles through enabled slots.",
+  "description": "Shift + M4 opens four columns. Click to edit. Shift-click or Shift-turn for power. M4 cycles assigned slots, including those switched off.",
   "note": "Experimental alternative to Four LFOs. Choose one. Requires the LFO page interface.",
   "sdk": "^2.0",
   "claims": [],
