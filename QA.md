@@ -6,6 +6,8 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
 
 1. Start on M1, press Shift + M4 and release both keys in each order. Confirm
    that the four columns stay visible. Try M2, M3 and M4 as starting pages.
+   Compare the lowercase labels, row spacing, highlight corners and text inset
+   with Shift + Project. Check that there are no scroll bars or dividers.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one step per turn. Listen for the correct type.
 3. Edit a nonzero amount and rate. Shift-click the knob twice. Verify the dim

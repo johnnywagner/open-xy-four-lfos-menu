@@ -56,9 +56,14 @@ int main()
             CHECK((writes > 0) == (count > 1));
             if (count > 1) {
                 for (u32 i = 0; i < 4; ++i) {
-                    CHECK(image[195][387 + 22 * i] == (i == front ? 255 : 0));
+                    const u32 x = 377 + 22 * i;
+                    CHECK(image[205][x] == (i == front ? 255 : 0));
+                    CHECK(image[195][x] == (i == front ? 35 : 0));
+                    CHECK(image[194][x] == 0 && image[215][x] == 0);
+                    CHECK(image[205][x + 20] == 0);
+                    CHECK(image[196][x + 10] == (i == front ? 255 : 0));
+                    CHECK(image[213][x + 10] == (i == front ? 255 : 0));
                 }
-                CHECK(image[193][377 + 22 * front] == 0);
             }
             bank.visible = false;
             CHECK(control(bank, {4, 0, false}).action ==
@@ -70,6 +75,33 @@ int main()
     bank.visible = true;
     CHECK(control(bank, {4, 0, false}).action == A::Menu);
     bank.menu = true;
+    // Even when all four columns are empty the dash is visible and the
+    // whole previous editor is gone. Nothing frames the lists or scrolls.
+    for (auto& line : image) {
+        for (auto& pixel : line) {
+            pixel = 255;
+        }
+    }
+    draw(bank, canvas);
+    for (u32 y = 0; y < 222; ++y) {
+        for (u32 x = 0; x < 480; ++x) {
+            if (y < 20 || y >= 140 || x % 120 < 7 || x % 120 >= 112) {
+                CHECK(!image[y][x]);
+            }
+        }
+    }
+    for (u32 i = 0; i < 4; ++i) {
+        CHECK(image[30][7 + i * 120] == 110);
+    }
+    // Every fixed caption must fit its cell with a five-pixel left inset.
+    for (u32 id = 0; id < kNumbers + 4; ++id) {
+        CHECK(kStarts[id + 1] > kStarts[id]);
+        for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
+            const Span& span = kInk[j];
+            CHECK(span.alpha && span.height && span.y + span.height <= 20);
+            CHECK(span.x < (id < kNumbers ? 95 : 20));
+        }
+    }
     for (u32 aux = 0; aux < 2; ++aux) {
         bank.aux = aux;
         for (u32 i = 0; i < 4; ++i) {
@@ -88,10 +120,24 @@ int main()
                 const auto toggle = control(bank, {i, 0, true});
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
                 draw(bank, canvas);
-                CHECK(image[83 + r * 30][i * 120 + 15] == 255);
+                const u32 x = 7 + i * 120;
+                const u32 y = 40 + r * 20;
+                CHECK(image[y + 10][x] == 220 && image[y + 10][x + 104] == 220);
+                CHECK(image[y][x] > 0 && image[y][x] < 220);
+                CHECK(!image[y - 1][x] && !image[y + 20][x]);
+                CHECK(!image[y + 10][x - 1] && !image[y + 10][x + 105]);
+                CHECK(!image[30][x]);
+                if (bank.aux) {
+                    for (u32 j = 60; j < 140; ++j) {
+                        for (u32 k = x; k < x + 105; ++k) {
+                            CHECK(!image[j][k]);
+                        }
+                    }
+                }
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
-                CHECK(image[83 + r * 30][i * 120 + 15] == 108);
+                CHECK(image[y + 10][x] == 110);
+                CHECK(image[y + 10][x + 104] == 110);
                 CHECK(rowFor(bank, i) == r + 1);
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);

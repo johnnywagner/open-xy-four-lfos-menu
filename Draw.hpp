@@ -1,19 +1,20 @@
 /// @file
-/// Four columns centered under the encoders and a compact counter over M4.
+/// Four project-browser lists and a compact M4 indicator.
 #pragma once
 #include <opxy/extension/LfoPage.hpp>
 
-#include "Letters.hpp"
+#include "Labels.hpp"
 
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
 /// Stock instrument IDs in selector order, after the empty row.
 constexpr u32 kTypes[] = {0, 1, 2, 3, 6};
-/// Labels include the empty row. Aux has one fixed oscillator.
-constexpr const char* kNames[] = {"-", "TREMOLO", "VALUE", "RANDOM", "ELEMENT", "DUCK"};
-/// Slot numbers keep their physical order even in sparse banks.
-constexpr const char* kDigits[] = {"1", "2", "3", "4"};
+/// Label indices following the six instrument rows.
+constexpr u32 kAux = 6;
+constexpr u32 kNumbers = 7; ///< Four fixed number cells, left to right.
+static_assert(sizeof(kStarts) / sizeof(*kStarts) == kNumbers + 4 + 1, "caption count");
+
 /// @return Row zero for empty, or the selected type's one-based row.
 constexpr u32 rowFor(const LfoBank& bank, u32 slot)
 {
@@ -27,79 +28,56 @@ constexpr u32 rowFor(const LfoBank& bank, u32 slot)
     return 0;
 }
 
-/// @brief Paint a centered round-cornered selection with a five-pixel radius.
-inline void box(const LfoCanvas& c, u32 cx, u32 cy, u32 width, u32 height, u8 level)
+/// @brief Browser cursor, 20 pixels high with antialiased 2.5-pixel corners.
+inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level)
 {
-    const u32 x = cx - width / 2;
-    const u32 y = cy - height / 2;
-    c.fill(c.context, x + 4, y, width - 8, height, level);
-    constexpr u32 kInset[] = {3, 2, 1, 1};
-    for (u32 i = 0; i < 4; ++i) {
-        const u32 dy = kInset[i];
-        c.fill(c.context, x + i, y + dy, 1, height - 2 * dy, level);
-        c.fill(c.context, x + width - 1 - i, y + dy, 1, height - 2 * dy, level);
-    }
-}
-
-/// @brief Center one short label. Merge adjacent pixels in each column into one fill.
-inline void label(const LfoCanvas& c, u32 cx, u32 cy, const char* text, u8 ink, u8 paper = 0)
-{
-    u32 count = 0;
-    while (text[count]) {
-        ++count;
-    }
-    u32 x = cx - (12 * count - 2) / 2;
-    const u8 colors[] = {paper, u8((paper * 2 + ink) / 3), u8((paper + ink * 2) / 3), ink};
-    for (; *text; ++text, x += 12) {
-        u32 index = 0;
-        while (kAlphabet[index] && kAlphabet[index] != *text) {
-            ++index;
-        }
-        if (!kAlphabet[index]) {
-            continue;
-        }
-        for (u32 column = 0; column < 10; ++column) {
-            u32 bits = kGlyphs[index][column];
-            u32 y = cy - 7;
-            while (bits) {
-                const u32 shade = bits & 3;
-                const u32 start = y;
-                do {
-                    bits >>= 2;
-                    ++y;
-                } while (bits && (bits & 3) == shade);
-                if (shade) {
-                    c.fill(c.context, x + column, start, 1, y - start, colors[shade]);
-                }
+    c.fill(c.context, x + 3, y, width - 6, 20, level);
+    constexpr u32 kCoverage[] = {35, 196, 252};
+    for (u32 i = 0; i < 3; ++i) {
+        const u8 edge = u8((kCoverage[i] * level + 128) >> 8);
+        for (u32 side = 0; side < 2; ++side) {
+            const u32 col = side ? x + width - 1 - i : x + i;
+            c.fill(c.context, col, y, 1, 1, edge);
+            c.fill(c.context, col, y + 19, 1, 1, edge);
+            c.fill(c.context, col, y + 1, 1, 18, level);
+            if (!i) {
+                const u8 corner = u8((196 * level + 128) >> 8);
+                c.fill(c.context, col, y + 1, 1, 1, corner);
+                c.fill(c.context, col, y + 18, 1, 1, corner);
             }
         }
     }
 }
 
-/// @brief Top row is always the dash. A bypassed column keeps its highlighted type.
+/// @brief Paint a caption over its known background using the display's column order.
+inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
+{
+    for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
+        const Span& s = kInk[j];
+        const u32 a = s.alpha + (s.alpha >> 7);
+        const u8 level = u8((ink * a + paper * (256 - a) + 128) >> 8);
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, level);
+    }
+}
+
+/// @brief A 120-pixel column per encoder. All choices fit without scrolling.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
     c.fill(c.context, 0, 0, 480, 222, 0);
     for (u32 i = 0; i < 4; ++i) {
-        const u32 cx = 60 + i * 120;
+        const u32 left = 7 + i * 120;
         const bool on = bank.enabled & (1u << i);
-        const u8 bright = on ? 255 : 108;
-        const u8 mid = on ? 160 : 64;
-        if (i) {
-            c.fill(c.context, cx - 60, 9, 1, 204, 40);
-        }
-        label(c, cx - 10, 18, "LFO", bright);
-        label(c, cx + 20, 18, kDigits[i], bright);
-        c.fill(c.context, cx - 50, 34, 100, 1, on ? 86 : 40);
+        const u8 text = on ? 198 : 99;
+        const u8 highlight = on ? 220 : 110;
         const u32 selected = rowFor(bank, i);
-        for (u32 r = 0; r < (bank.aux ? 2u : 6u); ++r) {
-            const u32 y = 53 + 30 * r;
-            const char* name = bank.aux && r ? "AUX" : kNames[r];
-            if (r == selected) {
-                box(c, cx, y, 104, 26, bright);
-                label(c, cx, y, name, 0, bright);
+        for (u32 row = 0; row < (bank.aux ? 2u : 6u); ++row) {
+            const u32 y = 20 + row * 20;
+            const u32 caption = bank.aux && row ? kAux : row;
+            if (selected == row) {
+                cursor(c, left, y, 105, highlight);
+                label(c, left + 5, y, caption, on ? 20 : 10, highlight);
             } else {
-                label(c, cx, y, name, mid);
+                label(c, left + 5, y, caption, text, 0);
             }
         }
     }
@@ -115,14 +93,14 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     if (!(bank.enabled & (bank.enabled - 1))) {
         return;
     }
-    c.fill(c.context, 375, 191, 90, 28, 0);
+    c.fill(c.context, 375, 193, 90, 24, 0);
     for (u32 i = 0; i < 4; ++i) {
-        const u32 x = 387 + i * 22;
+        const u32 x = 377 + i * 22;
         if (i == bank.selected) {
-            box(c, x, 205, 20, 24, 255);
-            label(c, x, 205, kDigits[i], 0, 255);
+            cursor(c, x, 195, 20, 255);
+            label(c, x, 195, kNumbers + i, 20, 255);
         } else {
-            label(c, x, 205, kDigits[i], (bank.enabled & (1u << i)) ? 235 : 82);
+            label(c, x, 195, kNumbers + i, (bank.enabled & (1u << i)) ? 198 : 99, 0);
         }
     }
 }

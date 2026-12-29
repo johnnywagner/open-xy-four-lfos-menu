@@ -42,4 +42,20 @@ In a native build, replace the Four LFOs extension path with
 `--extension ../open-xy-lfo-bank`. For a loadable build, the file requires
 loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 
+## Display
+
+The four columns follow the [projects folder](https://teenage.engineering/guides/op-xy/project#project-folder)
+list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
+cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
+visible. A dimmed column keeps the selected row at half brightness.
+
+The display callback draws the fixed captions in `Labels.hpp`. It needs no
+additional display content. To change the labels, edit `tools/labels.swift`
+and regenerate the coverage spans on macOS with a local copy of Univers
+Next Pro Light. Keep the font outside the repository.
+
+```sh
+xcrun swift tools/labels.swift /path/to/UniversNextPro-Light.otf > Labels.hpp
+```
+
 Based on the Open-XY contributors’ Four LFOs capability. MIT licensed.
