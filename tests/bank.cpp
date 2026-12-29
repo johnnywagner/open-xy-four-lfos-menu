@@ -25,6 +25,19 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
     }
 }
 constexpr LfoCanvas canvas{nullptr, fill};
+
+u8 headingPeak(u32 left)
+{
+    u8 peak = 0;
+    for (u32 y = 20; y < 40; ++y) {
+        for (u32 x = left + 5; x < left + 60; ++x) {
+            if (image[y][x] > peak) {
+                peak = image[y][x];
+            }
+        }
+    }
+    return peak;
+}
 }
 
 int main()
@@ -85,21 +98,24 @@ int main()
     draw(bank, canvas);
     for (u32 y = 0; y < 222; ++y) {
         for (u32 x = 0; x < 480; ++x) {
-            if (y < 20 || y >= 140 || x % 120 < 7 || x % 120 >= 112) {
+            if (y < 20 || (y >= 40 && y < 50) || y >= 170 || x % 120 < 7 || x % 120 >= 112) {
                 CHECK(!image[y][x]);
             }
         }
     }
+    constexpr u8 bright[] = {205, 75, 150, 205};
+    constexpr u8 dim[] = {103, 38, 75, 103};
     for (u32 i = 0; i < 4; ++i) {
-        CHECK(image[30][7 + i * 120] == 110);
+        CHECK(image[60][7 + i * 120] == dim[i]);
+        CHECK(headingPeak(7 + i * 120) == 103);
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
-    for (u32 id = 0; id < kNumbers + 4; ++id) {
+    for (u32 id = 0; id < kTitles + 4; ++id) {
         CHECK(kStarts[id + 1] > kStarts[id]);
         for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
             const Span& span = kInk[j];
             CHECK(span.alpha && span.height && span.y + span.height <= 20);
-            CHECK(span.x < (id < kNumbers ? 95 : 20));
+            CHECK(span.x < ((id >= kNumbers && id < kTitles) ? 20 : 95));
         }
     }
     for (u32 aux = 0; aux < 2; ++aux) {
@@ -121,14 +137,18 @@ int main()
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
                 draw(bank, canvas);
                 const u32 x = 7 + i * 120;
-                const u32 y = 40 + r * 20;
-                CHECK(image[y + 10][x] == 220 && image[y + 10][x + 104] == 220);
-                CHECK(image[y][x] > 0 && image[y][x] < 220);
+                const u32 y = 70 + r * 20;
+                CHECK(image[y + 10][x] == bright[i] && image[y + 10][x + 104] == bright[i]);
+                CHECK(image[y][x] > 0 && image[y][x] < bright[i]);
                 CHECK(!image[y - 1][x] && !image[y + 20][x]);
                 CHECK(!image[y + 10][x - 1] && !image[y + 10][x + 105]);
-                CHECK(!image[30][x]);
+                CHECK(!image[60][x]);
+                CHECK(image[y + 10][x + 95] == (i ? bright[i] : 0));
+                CHECK(image[y][x + 25] == bright[i]);
+                CHECK(image[y + 19][x + 25] == bright[i]);
+                CHECK(headingPeak(x) == 205);
                 if (bank.aux) {
-                    for (u32 j = 60; j < 140; ++j) {
+                    for (u32 j = 90; j < 170; ++j) {
                         for (u32 k = x; k < x + 105; ++k) {
                             CHECK(!image[j][k]);
                         }
@@ -136,8 +156,10 @@ int main()
                 }
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
-                CHECK(image[y + 10][x] == 110);
-                CHECK(image[y + 10][x + 104] == 110);
+                CHECK(headingPeak(x) == 103);
+                CHECK(image[y + 10][x] == dim[i]);
+                CHECK(image[y + 10][x + 104] == dim[i]);
+                CHECK(image[y + 10][x + 95] == (i ? dim[i] : 0));
                 CHECK(rowFor(bank, i) == r + 1);
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);

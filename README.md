@@ -47,7 +47,9 @@ loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 The four columns follow the [projects folder](https://teenage.engineering/guides/op-xy/project#project-folder)
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
 cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
-visible. A dimmed column keeps the selected row at half brightness.
+visible under its numbered heading. Encoder 1 uses a thin white outline.
+Encoders 2, 3 and 4 use medium gray, light gray and white fills. Bypassed
+and empty columns dim the heading, choices and highlight together.
 
 The display callback draws the fixed captions in `Labels.hpp`. It needs no
 additional display content. To change the labels, edit `tools/labels.swift`

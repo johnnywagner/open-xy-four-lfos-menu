@@ -9,7 +9,8 @@ guard CommandLine.arguments.count == 2,
       let face = CGFont(provider) else { fatalError("Pass a local display font path") }
 
 let font = CTFontCreateWithGraphicsFont(face, 20, nil, nil)
-let captions = ["-", "tremolo", "value", "random", "element", "duck", "aux", "1", "2", "3", "4"]
+let captions = ["-", "tremolo", "value", "random", "element", "duck", "aux", "1", "2", "3", "4",
+                "lfo 1", "lfo 2", "lfo 3", "lfo 4"]
 let width = 96, height = 20
 var index = [0]
 var spans = [String]()
@@ -19,10 +20,11 @@ for (i, text) in captions.enumerated() {
         .init(kCTForegroundColorFromContextAttributeName as String): true
     ]
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-    let cell = i < 7 ? width : 20
+    let digit = (7...10).contains(i)
+    let cell = digit ? 20 : width
     let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
     precondition(advance < Double(cell))
-    let left = i < 7 ? 0.0 : (20.0 - advance) / 2
+    let left = digit ? (20.0 - advance) / 2 : 0.0
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                             bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
                             bitmapInfo: CGImageAlphaInfo.none.rawValue)!
@@ -33,7 +35,7 @@ for (i, text) in captions.enumerated() {
     context.setShouldSubpixelPositionFonts(true)
     context.setFillColor(gray: 1, alpha: 1)
     // Stock browser baseline is 15 pixels down. Center the digits optically.
-    context.textPosition = CGPoint(x: left, y: i < 7 ? 5 : 3)
+    context.textPosition = CGPoint(x: left, y: digit ? 3 : 5)
     CTLineDraw(line, context)
     let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
     for x in 0..<cell {

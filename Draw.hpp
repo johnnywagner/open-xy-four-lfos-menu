@@ -13,7 +13,8 @@ constexpr u32 kTypes[] = {0, 1, 2, 3, 6};
 /// Label indices following the six instrument rows.
 constexpr u32 kAux = 6;
 constexpr u32 kNumbers = 7; ///< Four fixed number cells, left to right.
-static_assert(sizeof(kStarts) / sizeof(*kStarts) == kNumbers + 4 + 1, "caption count");
+constexpr u32 kTitles = kNumbers + 4; ///< Left-aligned column headings.
+static_assert(sizeof(kStarts) / sizeof(*kStarts) == kTitles + 4 + 1, "caption count");
 
 /// @return Row zero for empty, or the selected type's one-based row.
 constexpr u32 rowFor(const LfoBank& bank, u32 slot)
@@ -49,6 +50,19 @@ inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level)
     }
 }
 
+/// @brief Outline the dark encoder's selection with the stock one-pixel stroke.
+inline void outline(const LfoCanvas& c, u32 x, u32 y, u8 level)
+{
+    cursor(c, x, y, 105, level);
+    c.fill(c.context, x + 1, y + 1, 103, 18, 0);
+    const u8 inner = u8((116 * level + 128) >> 8);
+    for (u32 side = 0; side < 2; ++side) {
+        const u32 col = x + (side ? 103 : 1);
+        c.fill(c.context, col, y + 1, 1, 1, inner);
+        c.fill(c.context, col, y + 18, 1, 1, inner);
+    }
+}
+
 /// @brief Paint a caption over its known background using the display's column order.
 inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
 {
@@ -63,21 +77,29 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
 /// @brief A 120-pixel column per encoder. All choices fit without scrolling.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
+    // Outline, middle gray, light gray, white in hardware order.
+    constexpr u8 kShade[] = {205, 75, 150, 205};
     c.fill(c.context, 0, 0, 480, 222, 0);
     for (u32 i = 0; i < 4; ++i) {
         const u32 left = 7 + i * 120;
         const bool on = bank.enabled & (1u << i);
         const u8 text = on ? 198 : 99;
-        const u8 highlight = on ? 220 : 110;
+        const u8 highlight = on ? kShade[i] : (kShade[i] + 1) / 2;
+        label(c, left + 5, 20, kTitles + i, on ? 205 : 103, 0);
         const u32 selected = rowFor(bank, i);
         for (u32 row = 0; row < (bank.aux ? 2u : 6u); ++row) {
-            const u32 y = 20 + row * 20;
+            const u32 y = 50 + row * 20;
             const u32 caption = bank.aux && row ? kAux : row;
-            if (selected == row) {
-                cursor(c, left, y, 105, highlight);
-                label(c, left + 5, y, caption, on ? 20 : 10, highlight);
+            const u32 labelTop = y + (row ? 2 : 0);
+            if (selected != row) {
+                label(c, left + 5, labelTop, caption, text, 0);
+            } else if (!i) {
+                outline(c, left, y, highlight);
+                label(c, left + 5, labelTop, caption, highlight, 0);
             } else {
-                label(c, left + 5, y, caption, text, 0);
+                cursor(c, left, y, 105, highlight);
+                const u8 ink = i == 1 ? (on ? 205 : 103) : (on ? 20 : 10);
+                label(c, left + 5, labelTop, caption, ink, highlight);
             }
         }
     }
