@@ -137,7 +137,11 @@ int main()
     for (u32 i = 0; i < 4; ++i) {
         CHECK(image[60][7 + i * 120] == dim[i]);
         CHECK(headingPeak(7 + i * 120) == 103);
-        CHECK(image[23][87 + i * 120] == 0 && image[28][87 + i * 120] == 0);
+        for (u32 y = 21; y < 35; ++y) {
+            for (u32 x = 79; x < 107; ++x) {
+                CHECK(!image[y][x + i * 120]);
+            }
+        }
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {
@@ -177,14 +181,17 @@ int main()
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x) == 205);
-                // At the crest the signal is high when on, at center when bypassed.
-                CHECK(image[23][x + 80] == 198 && image[28][x + 80] == 0);
-                CHECK(image[28][x + 73] == 198 && image[28][x + 98] == 198);
+                // The on tab is on the right with a vertical cutout.
+                const u32 left = x + 72;
+                CHECK(image[28][left] == 96 && image[28][left + 7] == 0);
+                CHECK(image[28][left + 17] == 180 && image[28][left + 20] == 0);
+                CHECK(image[28][left + 27] == 180 && image[28][left + 28] == 0);
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(image[23][x + 80] == 15 && image[28][x + 80] == 220);
-                CHECK(image[18][x + 80] == 220 && image[37][x + 80] == 220);
-                CHECK(image[28][(i + 1) % 4 * 120 + 86] == 0);
+                CHECK(image[28][left] == 215 && image[28][left + 7] == 0);
+                CHECK(image[28][left + 17] == 255 && image[28][left + 20] == 0);
+                CHECK(image[20][left + 17] == 0 && image[35][left + 17] == 0);
+                CHECK(image[28][(i + 1) % 4 * 120 + 79] == 0);
                 bank.shift = false;
                 if (bank.aux) {
                     for (u32 j = 90; j < 170; ++j) {
@@ -196,11 +203,13 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
-                CHECK(image[23][x + 80] == 0 && image[28][x + 80] == 75);
-                CHECK(image[28][x + 73] == 100 && image[28][x + 98] == 100);
+                // The off tab moves left and carries a hollow ring.
+                CHECK(image[28][left + 7] == 104 && image[28][left + 20] == 0);
+                CHECK(image[26][left + 4] == 0 && image[28][left + 27] == 64);
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(image[23][x + 80] == 220 && image[28][x + 80] == 66);
+                CHECK(image[28][left + 7] == 255 && image[28][left + 20] == 0);
+                CHECK(image[26][left + 4] == 0 && image[28][left + 27] == 215);
                 bank.shift = false;
                 CHECK(image[y + 10][x] == dim[i]);
                 CHECK(image[y + 10][x + 104] == dim[i]);

@@ -74,48 +74,46 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
     }
 }
 
-/// @brief A wave for a running LFO, a flat signal between the same terminals for bypass.
-/// @param c Bank display, cleared to black before the headings.
-/// @param x Left edge of the 28-pixel signal.
-/// @param on Whether this assigned oscillator is enabled.
-/// @param shift Invert the signal in a stock-height cursor while the knob controls power.
+/// @brief Two-position switch. The 14-pixel tab carries the power mark.
+/// @param c Menu canvas with the black background already drawn.
+/// @param x Left edge of the 28-pixel slot.
+/// @param on Right for on, left for bypass.
+/// @param shift Brighten both the tab and its outline without changing position.
 inline void powerSwitch(const LfoCanvas& c, u32 x, bool on, bool shift)
 {
-    // One half-cycle, 8 by 8 coverage per pixel. Rotate it for the other half.
-    constexpr u8 kWave[14][9] = {
-        { 0,  0,  0,  0,  0, 15, 52, 52, 15},
-        { 0,  0,  0,  0,  0, 52, 64, 64, 52},
-        { 0,  0,  0,  0,  0, 52, 64, 64, 56},
-        { 0,  0,  0,  0, 10, 54, 64, 52, 15},
-        { 0,  0,  0, 17, 61, 60, 20,  0,  0},
-        { 0,  0, 17, 63, 54,  9,  0,  0,  0},
-        { 0,  4, 59, 55,  6,  0,  0,  0,  0},
-        { 0, 27, 64, 16,  0,  0,  0,  0,  0},
-        { 0, 36, 64,  0,  0,  0,  0,  0,  0},
-        { 0, 27, 64, 16,  0,  0,  0,  0,  0},
-        { 0,  4, 59, 55,  6,  0,  0,  0,  0},
-        { 0,  0, 17, 63, 54,  9,  0,  0,  0},
-        { 0,  0,  0, 17, 61, 60, 20,  0,  0},
-        { 0,  0,  0,  0, 10, 52, 64, 37,  2},
+    const u8 rim = shift ? 215 : (on ? 96 : 64);
+    const u8 tab = shift ? 255 : (on ? 180 : 104);
+    // Soften just the corner pixel, preserving a straight one-pixel rim.
+    const auto box = [&](u32 left, u32 top, u32 width, u32 height, u8 ink, u8 base) {
+        c.fill(c.context, left + 1, top, width - 2, height, ink);
+        const u8 corner = u8((3 * ink + 5 * base) / 8);
+        for (u32 side = 0; side < 2; ++side) {
+            const u32 col = left + side * (width - 1);
+            c.fill(c.context, col, top, 1, 1, corner);
+            c.fill(c.context, col, top + 1, 1, height - 2, ink);
+            c.fill(c.context, col, top + height - 1, 1, 1, corner);
+        }
     };
-    // Two circular terminals joined by a straight line on the same center axis.
-    constexpr u8 kFlat[5][4] = {
-        {15, 52, 52, 15}, {52, 64, 64, 52}, {52, 64, 64, 52},
-        {15, 52, 52, 15}, {0, 48, 48, 0},
-    };
-    const u8 paper = shift ? 220 : 0;
-    const u8 ink = shift ? 15 : (on ? 198 : 100);
-    if (shift) {
-        cursor(c, x - 4, 18, 36, paper);
+    box(x, 21, 28, 14, rim, 0);
+    box(x + 1, 22, 26, 12, 0, rim);
+    box(x + (on ? 14 : 0), 21, 14, 14, tab, 0);
+    if (on) {
+        c.fill(c.context, x + 20, 24, 2, 1, tab / 2);
+        c.fill(c.context, x + 20, 25, 2, 6, 0);
+        c.fill(c.context, x + 20, 31, 2, 1, tab / 2);
+        return;
     }
-    for (u32 i = 0; i < 14; ++i) {
-        for (u32 j = on ? 0 : 5; j < 9; ++j) {
-            const u32 coverage = on ? kWave[i][j] : kFlat[i < 4 ? i : 4][j - 5];
-            if (coverage) {
-                const u8 gray = u8((coverage * ink + (64 - coverage) * paper + 32) >> 6);
-                c.fill(c.context, x + i, 21 + j, 1, 1, gray);
-                c.fill(c.context, x + 27 - i, 34 - j, 1, 1, gray);
-            }
+    // One quarter of the off ring. Each value is the visible tab area out of 64.
+    constexpr u8 kRing[4][4] = {
+        {64, 64, 44, 26}, {64, 23, 0, 3}, {44, 0, 26, 62}, {26, 3, 62, 64},
+    };
+    for (u32 i = 0; i < 4; ++i) {
+        for (u32 j = 0; j < 4; ++j) {
+            const u8 gray = u8((kRing[i][j] * tab + 32) / 64);
+            c.fill(c.context, x + 3 + i, 24 + j, 1, 1, gray);
+            c.fill(c.context, x + 3 + i, 31 - j, 1, 1, gray);
+            c.fill(c.context, x + 10 - i, 24 + j, 1, 1, gray);
+            c.fill(c.context, x + 10 - i, 31 - j, 1, 1, gray);
         }
     }
 }
