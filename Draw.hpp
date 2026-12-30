@@ -83,9 +83,11 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
 }
 
 /// Dot fills use the display header's grayscale steps. Encoder 1 keeps a
-/// white selection outline so the cursor remains visible against black.
-constexpr u8 kEncoderShade[] = {50, 75, 150, 205};
-constexpr u8 kShade[] = {205, kEncoderShade[1], kEncoderShade[2], kEncoderShade[3]};
+/// light selection outline so the cursor remains visible against black.
+constexpr u8 kEncoderShade[] = {50, 75, 150, kOffWhite};
+constexpr u8 kShade[] = {kOffWhite, kEncoderShade[1], kEncoderShade[2], kEncoderShade[3]};
+constexpr u8 kDarkInk = 20;  ///< Reversed text on a light selection.
+constexpr u8 kListInk = 198; ///< Unselected type names use the softer browser text shade.
 
 // The stock popup is centered at (240,110) on a 480 x 220 artboard.
 // A 61 x 41 pixel stroke footprint gives each 120 px column the same center.
@@ -141,7 +143,7 @@ inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
     }
     // Two 2 px strokes at 45 degrees centered on pixel (30,20).
     // Coverage depends on the distance to the nearer diagonal.
-    constexpr u8 ink[] = {205, 170, 18};
+    constexpr u8 ink[] = {kOffWhite, 170, 18};
     for (u32 v = 0; v < 21; ++v) {
         for (u32 u = 0; u < 21; ++u) {
             const u32 a = u < 10 ? 10 - u : u - 10, b = v < 10 ? 10 - v : v - 10;
@@ -154,11 +156,10 @@ inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
         }
     }
 }
-/// The 14 px solid circle marks the encoder only.
-inline void encoderMark(const LfoCanvas& c, u32 slot)
+/// The fixed 14 px encoder dot shares the heading's vertical position.
+inline void encoderMark(const LfoCanvas& c, u32 slot, u32 titleY)
 {
-    // Match the fixed circle centered at (100, 28) within each 120 px column.
-    const u32 x = slot * 120 + 93, center = 28;
+    const u32 x = slot * 120 + 93, center = titleY + 8;
     // One quadrant from the center out. Coverage is sampled on a 16 by 16 grid.
     constexpr u8 kDisc[7][7] = {
         {255, 255, 255, 255, 255, 255, 217}, {255, 255, 255, 255, 255, 255, 179},
@@ -195,6 +196,8 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
     Tone inactive{c, kDashGain, 0};
     const LfoCanvas dash{&inactive, Tone::write};
     const u32 rows = rowCount(bank);
+    // Keep the original header gap when the ninth row needs the two-pixel bottom inset.
+    const u32 titleY = rows >= kVisibleRows ? 18 : 20;
     for (u32 i = 0; i < 4; ++i) {
         const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
         const bool on = selected && (bank.enabled & bit);
@@ -205,8 +208,8 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const LfoCanvas shaded{&tone, Tone::write};
         const auto& paper = tone.gain == 100 ? c : shaded;
         const bool brightTitle = bank.shift && selected != 0;
-        label(brightTitle ? c : paper, left + 5, 20, kTitles + i, 205, 0);
-        encoderMark(selected ? c : dash, i);
+        label(brightTitle ? c : paper, left + 5, titleY, kTitles + i, kOffWhite, 0);
+        encoderMark(selected ? c : dash, i, titleY);
         const auto window = listWindow(rows, selected);
         // Allow for descenders even on the last scanline of a full list.
         const u32 inset = window.count == kVisibleRows ? 1 : 2;
@@ -215,14 +218,14 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             const u32 y = window.rowY(line), id = bank.aux && r ? kAux : r,
                       top = y + (r ? inset : 0);
             if (r != selected) {
-                label(r ? paper : dash, left + 5, top, id, 198, 0);
+                label(r ? paper : dash, left + 5, top, id, kListInk, 0);
             } else {
                 if (i) {
                     cursor(paper, left, y, 105, kShade[i]);
                 } else {
                     outline(paper, left, y, kShade[i]);
                 }
-                label(paper, left + 5, top, id, i < 2 ? 205 : 20, i ? kShade[i] : 0);
+                label(paper, left + 5, top, id, i < 2 ? kOffWhite : kDarkInk, i ? kShade[i] : 0);
             }
         }
         scrollbar(paper, left + 108, rows, window);
@@ -246,11 +249,11 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     for (u32 i = 0; i < 4; ++i) {
         const u32 x = 390 + i * 22;
         if (i == bank.selected) {
-            cursor(c, x, 195, 20, 255);
-            label(c, x, 195, kNumbers + i, 20, 255);
+            cursor(c, x, 195, 20, kOffWhite);
+            label(c, x, 195, kNumbers + i, kDarkInk, kOffWhite);
         } else {
             const u32 bit = 1u << i;
-            const u8 ink = (bank.enabled & bit) ? 198 : ((bank.assigned & bit) ? 110 : 50);
+            const u8 ink = (bank.enabled & bit) ? kOffWhite : ((bank.assigned & bit) ? 110 : 50);
             label(c, x, 195, kNumbers + i, ink, 0);
         }
     }

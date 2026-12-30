@@ -8,12 +8,12 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    that the four columns stay visible. Try M2, M3 and M4 as starting pages.
    Compare the lowercase labels, row spacing, highlight corners and text inset
    with Shift + Project. Check that neither stock list shows a scrollbar
-   or dividers. With more than nine entries, verify that only the column
-   being turned scrolls. Check that the ninth visible row and scrollbar
-   leave two pixels clear at the bottom and the last selection is fully readable.
+   or dividers. In the long-list preview, check that the headings and dots
+   move up two pixels together. Only the column being turned should scroll.
+   Check that the ninth row and scrollbar leave two pixels clear at the bottom.
    Check the fixed solid dots to the right of the headings, starting with
-   dark gray for the first knob. Check the first white selection outline.
-   The next three selections should have medium gray, light gray and white fills.
+   dark gray for the first knob. Check the first off-white selection outline.
+   The next three selections should have medium gray, light gray and off-white fills.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one step per turn. Listen for the correct type.
 3. Set a nonzero amount and rate. Shift-click the knob and release Shift.
@@ -29,8 +29,10 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    with Shift held. Click with and without Shift. Each press should show a
    boxed X for about 440 ms and leave the slot empty. Reassign it and verify
    it starts on.
-4. Use slots 1 and 3, then 2 and 4. Check the wrap, the white number box just
-   above M4 and no left-edge dots. Switch slot 3 off and confirm M4 still
+4. Use slots 1 and 3, then 2 and 4. Check the wrap and the number box just
+   above M4. Compare the box and active numbers to the stock LFO graphics.
+   They should share the same off-white with no brighter fringe around the
+   dark digit. Check for stray dots on the left. Switch slot 3 off and confirm M4 still
    visits it. Its unselected number should appear brighter than an empty
    number and dimmer than an active number. Switch all assigned LFOs off
    and repeat the cycle. Test all four slots. Check the bottom of each stock page for overlap.

@@ -25,8 +25,9 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   handles the usual M4 tap. With two or more assigned, each additional
   press cycles through them in order, including ones switched off. Only
   empty slots are skipped. The number strip appears only when cycling.
-  The white box marks the current editor, gray numbers mark bypassed
-  slots and the faintest numbers are empty.
+  The rounded off-white box marks the current editor. Active numbers
+  use the same off-white as the stock LFO page. Bypassed slots appear
+  gray and empty slots have the faintest numbers.
 
 A controller machine that owns M4 keeps it. Keep the matching .xy and .oxy
 files together. As in Four LFOs, stock saves the front slot. The companion
@@ -55,10 +56,11 @@ The four columns follow the [projects folder](https://teenage.engineering/guides
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
 cursor leaves a 15-pixel gutter between encoder columns. Each column shows
 up to nine choices, including the dash. Longer lists scroll independently.
-The ninth row and scrollbar end two pixels above the bottom edge.
+With nine visible rows, the headings and dots move up two pixels and
+the last row and scrollbar end two pixels above the bottom edge.
 The current instrument and Aux lists fit without scrolling.
-Encoder 1 uses a thin white outline.
-Encoders 2, 3 and 4 use medium gray, light gray and white fills. Each
+Encoder 1 uses a thin off-white outline.
+Encoders 2, 3 and 4 use medium gray, light gray and off-white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty
 column dims everything, including its dot.
 

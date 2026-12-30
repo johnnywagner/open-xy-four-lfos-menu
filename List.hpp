@@ -6,6 +6,7 @@
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
+constexpr u8 kOffWhite = 0xcd;      ///< Stock LFO foreground and lightest encoder fill.
 constexpr u32 kVisibleRows = 9;     ///< Includes the empty choice when at the top.
 constexpr u32 kDisplayHeight = 222; ///< Height of the M4 canvas in pixels.
 constexpr u32 kRowHeight = 20;      ///< Vertical pitch in display pixels.
@@ -38,12 +39,11 @@ constexpr ListWindow listWindow(u32 rows, u32 selected)
 }
 
 /// @brief Draw a two-pixel thumb in the gutter only for a list that overflows.
-/// @param c Destination canvas.
+/// @param c Column canvas, including its current dimming.
 /// @param x Left pixel of the track.
 /// @param rows Total choices including the dash.
 /// @param window Visible rows returned by listWindow for the same row count.
-/// @param dimmed Use the same half brightness as the inactive list.
-inline void scrollbar(const LfoCanvas& c, u32 x, u32 rows, ListWindow window, bool dimmed = false)
+inline void scrollbar(const LfoCanvas& c, u32 x, u32 rows, ListWindow window)
 {
     if (rows <= window.count) {
         return;
@@ -53,8 +53,8 @@ inline void scrollbar(const LfoCanvas& c, u32 x, u32 rows, ListWindow window, bo
     const u32 thumb = scaled < 4 ? 4 : scaled;
     const u32 offset = (height - thumb) * window.first / (rows - window.count);
     const u32 top = window.rowY(0);
-    c.fill(c.context, x, top, 2, height, dimmed ? 25 : 50);
-    c.fill(c.context, x, top + offset, 2, thumb, dimmed ? 103 : 205);
+    c.fill(c.context, x, top, 2, height, 50);
+    c.fill(c.context, x, top + offset, 2, thumb, kOffWhite);
 }
 } // namespace lfo_bank
 } // namespace extensions

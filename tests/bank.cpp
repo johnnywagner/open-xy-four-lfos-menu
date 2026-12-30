@@ -5,14 +5,17 @@ using namespace opxy;
 using namespace opxy::extensions;
 using namespace opxy::extensions::lfo_bank;
 using A = LfoAction;
-#define CHECK(x) do { if (!(x)) return __LINE__; } while (false)
+#define CHECK(x) do { if (!(x)) return (__LINE__ - 1) % 255 + 1; } while (false)
 
 namespace {
 u8 image[222][480];
 u32 writes;
 bool outside;
+bool tooBright;
 void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 {
+    // Check every write, including the antialiased pixels inside reversed digits.
+    if (level > 0xcd) tooBright = true;
     if (x >= 480 || y >= 222 || !w || !h || w > 480 - x || h > 222 - y) {
         outside = true;
         return;
@@ -27,15 +30,16 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 constexpr LfoCanvas canvas{nullptr, fill};
 
 // All four dots are solid. Only clearing a slot dims its dot.
-bool matchesCircle(u32 left, u8 ink)
+bool matchesCircle(u32 left, u8 ink, u32 titleY)
 {
-    if (image[27][left + 6] != ink || image[27][left + 1] != ink) return false;
-    for (u32 y = 20; y <= 35; ++y) {
+    const u32 center = titleY + 8;
+    if (image[center][left + 6] != ink || image[center][left + 1] != ink) return false;
+    for (u32 y = titleY; y < titleY + 16; ++y) {
         for (u32 x = left - 15; x <= left + 14; ++x) {
             const u8 pixel = image[y][x];
-            if (x < left || x >= left + 14 || y == 20 || y == 35) {
+            if (x < left || x >= left + 14 || y == titleY || y == titleY + 15) {
                 if (pixel) return false;
-            } else if (pixel > ink || pixel != image[55 - y][x] ||
+            } else if (pixel > ink || pixel != image[2 * center - 1 - y][x] ||
                        pixel != image[y][left + 13 - (x - left)]) {
                 return false;
             }
@@ -55,11 +59,12 @@ bool dimmedRow(u32 slot, u32 top, u8 dim)
            image[top + 10][left + 100] == (slot ? dim : 0);
 }
 
-u8 headingPeak(u32 left)
+u8 headingPeak(u32 left, u32 titleY)
 {
     u8 peak = 0;
-    for (u32 y = 20; y < 40; ++y) {
+    for (u32 y = 0; y < 40; ++y) {
         for (u32 x = left + 5; x < left + 60; ++x) {
+            if (image[y][x] && (y < titleY || y >= titleY + 16)) return 0;
             if (image[y][x] > peak) {
                 peak = image[y][x];
             }
@@ -104,11 +109,11 @@ int main()
                 if (many) {
                     for (u32 i = 0; i < 4; ++i) {
                         const u32 x = 390 + 22 * i;
-                        CHECK(image[205][x] == (i == front ? 255 : 0));
-                        CHECK(image[195][x] == (i == front ? 35 : 0));
+                        CHECK(image[205][x] == (i == front ? 205 : 0));
+                        CHECK(image[195][x] == (i == front ? 28 : 0));
                         CHECK(!image[194][x] && !image[215][x] && !image[205][x + 20]);
-                        CHECK(image[196][x + 10] == (i == front ? 255 : 0));
-                        CHECK(image[213][x + 10] == (i == front ? 255 : 0));
+                        CHECK(image[196][x + 10] == (i == front ? 205 : 0));
+                        CHECK(image[213][x + 10] == (i == front ? 205 : 0));
                         if (i != front) {
                             u32 peak = 0;
                             for (u32 y = 195; y < 215; ++y) {
@@ -117,7 +122,15 @@ int main()
                                 }
                             }
                             const u32 bit = 1u << i;
-                            CHECK(peak == ((mask & bit) ? 198u : ((pool & bit) ? 110u : 50u)));
+                            CHECK(peak == ((mask & bit) ? 205u : ((pool & bit) ? 110u : 50u)));
+                        } else {
+                            // The inverted digit must blend against the same off-white as its box.
+                            for (u32 j = kStarts[kNumbers + i]; j < kStarts[kNumbers + i + 1]; ++j) {
+                                const auto& s = kInk[j];
+                                const u32 a = s.alpha + (s.alpha >> 7);
+                                const u32 expectedInk = (20 * a + 205 * (256 - a) + 128) >> 8;
+                                CHECK(image[195 + s.y][x + s.x] == expectedInk);
+                            }
                         }
                     }
                 }
@@ -155,6 +168,7 @@ int main()
     }
     draw(bank, canvas);
     const auto emptyView = listWindow(rowCount(bank), 0);
+    const u32 titleY = rowCount(bank) >= 9 ? 18 : 20;
     const u32 listTop = emptyView.rowY(0);
     const u32 listEnd = emptyView.rowY(emptyView.count);
     for (u32 y = 0; y < 222; ++y) {
@@ -163,7 +177,7 @@ int main()
                              x % 120 >= 115 && x % 120 < 117;
             if (bar) {
                 CHECK(image[y][x]);
-            } else if (y < 20 || (y >= 40 && y < listTop) || y >= listEnd ||
+            } else if (y < titleY || (y >= titleY + 16 && y < listTop) || y >= listEnd ||
                        x % 120 < 7 || x % 120 >= 112) {
                 CHECK(!image[y][x]);
             }
@@ -177,15 +191,15 @@ int main()
     for (u32 i = 0; i < 4; ++i) {
         const u32 x = i * 120;
         CHECK(dimmedRow(i, listTop, dim[i]));
-        CHECK(headingPeak(7 + x) == 68);
-        CHECK(matchesCircle(93 + x, emptyDots[i]));
+        CHECK(headingPeak(7 + x, titleY) == 68);
+        CHECK(matchesCircle(93 + x, emptyDots[i], titleY));
         for (u32 shift = 0; shift < 2; ++shift) {
             bank.shift = shift;
             bank.feedback = 1u << i;
             draw(bank, canvas);
             CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
             CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
-            CHECK(matchesCircle(93 + x, emptyDots[i]) && headingPeak(7 + x) == 68);
+            CHECK(matchesCircle(93 + x, emptyDots[i], titleY) && headingPeak(7 + x, titleY) == 68);
             CHECK(dimmedRow(i, listTop, dim[i]));
         }
         bank.feedback = 0;
@@ -205,6 +219,7 @@ int main()
     }
     for (u32 aux = 0; aux < 2; ++aux) {
         bank.aux = aux;
+        const u32 headingY = aux ? 20 : titleY;
         for (u32 i = 0; i < 4; ++i) {
             const u32 bit = 1u << i;
             CHECK(control(bank, {i, 0, false}).action == A::Stay);
@@ -241,14 +256,14 @@ int main()
                 CHECK(image[y + 10][x + 95] == (i ? bright[i] : 0));
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
-                CHECK(headingPeak(x) == 205);
+                CHECK(headingPeak(x, headingY) == 205);
                 const u32 left = x + 86;
-                CHECK(matchesCircle(left, dots[i]));
+                CHECK(matchesCircle(left, dots[i], headingY));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesCircle(left, dots[i]) && headingPeak(x) == 205);
+                CHECK(matchesCircle(left, dots[i], headingY) && headingPeak(x, headingY) == 205);
                 CHECK(dimmedRow(i, y, dim[i]));
-                CHECK(image[28][(i + 1) % 4 * 120 + 94] == emptyDots[(i + 1) % 4]);
+                CHECK(image[headingY + 8][(i + 1) % 4 * 120 + 94] == emptyDots[(i + 1) % 4]);
                 bank.shift = false;
                 if (bank.aux) {
                     for (u32 j = 90; j < 222; ++j) {
@@ -259,9 +274,9 @@ int main()
                 }
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
-                CHECK(headingPeak(x) == 103);
+                CHECK(headingPeak(x, headingY) == 103);
                 CHECK(dimmedRow(i, y, half[i]));
-                CHECK(matchesCircle(left, dots[i]));
+                CHECK(matchesCircle(left, dots[i], headingY));
                 const u32 center = i * 120 + 60;
                 CHECK(image[90][center] == 125 && image[130][center] == 125);
                 CHECK(image[110][center - 16] == 205);
@@ -271,7 +286,7 @@ int main()
                 bank.feedback = 0;
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesCircle(left, dots[i]) && headingPeak(x) == 205);
+                CHECK(matchesCircle(left, dots[i], headingY) && headingPeak(x, headingY) == 205);
                 CHECK(dimmedRow(i, y, dim[i]) && image[90][center] == 125);
                 bank.shift = false;
                 CHECK(rowFor(bank, i) == r + 1);
@@ -286,6 +301,6 @@ int main()
             bank.assigned &= ~bit;
         }
     }
-    CHECK(!outside);
+    CHECK(!outside && !tooBright);
     return 0;
 }
