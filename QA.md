@@ -63,6 +63,11 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    “o” and “l” in “vol” should match those in “lfo”. Turn a knob and
    check that only its own caption brightens. Check the first visit and
    the return from another page.
+   Tap Bar and release it on M4 with two or more slots assigned.
+   The heading and numbers should stay hidden until Bar disappears
+   and return together on the first M4 frame. Try a long hold and
+   repeated taps on both instrument and Aux tracks. Confirm that the
+   selected slot and its power state stay the same.
    Compare the box and active numbers to the stock LFO graphics.
    They should share the same off-white with no brighter fringe around the
    dark digit. Check for stray dots on the left. Switch slot 3 off and confirm M4 still
