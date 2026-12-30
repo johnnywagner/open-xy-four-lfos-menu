@@ -254,6 +254,19 @@ int main()
         }
         bank.shift = false;
     }
+    // Cached label colors must round exactly like the original two-stage blend.
+    for (u32 style = 0; style < 5; ++style) {
+        const auto& palette = style == 4 ? kNames : kSelected[style];
+        const u32 fg = style == 4 ? 198 : style < 2 ? 205 : 20;
+        const u32 bg = style && style < 4 ? bright[style] : 0;
+        for (u32 coverage = 0; coverage < 256; ++coverage) {
+            const u32 a = coverage + (coverage >> 7);
+            const u32 level = (fg * a + bg * (256 - a) + 128) >> 8;
+            CHECK(palette.normal[coverage] == level);
+            CHECK(palette.off[coverage] == (level * 50 + 50) / 100);
+            CHECK(palette.dim[coverage] == (level * 33 + 50) / 100);
+        }
+    }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {
         CHECK(kStarts[id + 1] > kStarts[id]);
@@ -302,6 +315,27 @@ int main()
             CHECK(control(bank, {i, 0, true}).action == A::Stay);
             CHECK(control(bank, {i, -1, false}).action == A::Stay);
             const u32 rows = rowCount(bank);
+            // A batch of physical detents has the same destination as separate turns.
+            for (i32 from = 0; from < i32(rows); ++from) {
+                auto start = bank;
+                if (from) {
+                    start.assigned |= bit;
+                    start.type[i] = kTypes[from - 1];
+                }
+                for (i32 steps = -i32(rows); steps <= i32(rows); ++steps) {
+                    if (!steps) continue;
+                    const auto edit = control(start, {i, steps, false});
+                    i32 to = from + steps;
+                    if (to < 0) to = 0;
+                    if (to >= i32(rows)) to = i32(rows) - 1;
+                    if (to == from) CHECK(edit.action == A::Stay);
+                    else if (!to) CHECK(edit.action == A::Clear && edit.slot == i);
+                    else CHECK(edit.action == A::Choose && edit.slot == i && edit.type == kTypes[to - 1]);
+                }
+                CHECK(control(start, {i, -2147483647 - 1, false}).action == (from ? A::Clear : A::Stay));
+                CHECK(control(start, {i, 2147483647, false}).action ==
+                      (from == i32(rows) - 1 ? A::Stay : A::Choose));
+            }
             for (u32 r = 0; r < rows - 1; ++r) {
                 const auto turn = control(bank, {i, 1, false});
                 CHECK(turn.action == A::Choose && turn.type == kTypes[r] && turn.slot == i);

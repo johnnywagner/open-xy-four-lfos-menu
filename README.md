@@ -8,7 +8,9 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 
 - Press **Shift + M4** on an instrument or shared Aux page to open the bank.
   Release Shift to browse. The menu stays open.
-- Turn a knob to choose the type in its column. Assigning an empty slot turns
+- Turn a knob to choose the type in its column. Each detent moves one row,
+  even when the device reports several detents together. The list stops
+  at either end. Assigning an empty slot turns
   it on. Changing an assigned type resets its controls and keeps its on/off
   state. Instruments offer Tremolo, Value, Random, Element and Duck. Aux
   tracks use their own stock oscillator and routing.

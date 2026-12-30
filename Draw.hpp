@@ -106,8 +106,9 @@ inline void outline(const LfoCanvas& c, u32 x, u32 y, u8 level)
     }
 }
 
-/// @brief Paint a caption over its known background using the display's column order.
-inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper, u32 offset = 0)
+/// Visit only the visible vertical runs of a caption, in display column order.
+template <typename Paint>
+inline void caption(u32 id, u32 offset, Paint paint)
 {
     for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
         const Span& s = kInk[j];
@@ -119,10 +120,23 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper, u3
                 break;
             }
         }
-        const u32 a = s.alpha + (s.alpha >> 7);
-        const u8 level = u8((ink * a + paper * (256 - a) + 128) >> 8);
-        c.fill(c.context, x + s.x - offset, y + s.y, 1, s.height, level);
+        paint(s);
     }
+}
+
+/// @return Antialiased intensity over a known background.
+constexpr u8 blend(u32 alpha, u32 ink, u32 paper)
+{
+    const u32 a = alpha + (alpha >> 7);
+    return u8((ink * a + paper * (256 - a) + 128) >> 8);
+}
+
+/// @brief Paint a caption over its known background.
+inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper, u32 offset = 0)
+{
+    caption(id, offset, [&](const Span& s) {
+        c.fill(c.context, x + s.x - offset, y + s.y, 1, s.height, blend(s.alpha, ink, paper));
+    });
 }
 
 /// Dot fills use the display header's grayscale steps. Encoder 1 keeps a
@@ -131,6 +145,7 @@ constexpr u8 kEncoderShade[] = {50, 75, 150, kOffWhite};
 constexpr u8 kShade[] = {kOffWhite, kEncoderShade[1], kEncoderShade[2], kEncoderShade[3]};
 constexpr u8 kDarkInk = 20;  ///< Reversed text on a light selection.
 constexpr u8 kListInk = 198; ///< Unselected type names use the softer browser text shade.
+constexpr u32 kDashGain = 33; ///< Empty columns use the same level as Shift.
 
 // The stock popup is centered at (240,110) on a 480 x 220 artboard.
 // A 61 x 41 pixel stroke footprint gives each 120 px column the same center.
@@ -165,6 +180,12 @@ struct OffInk {
 };
 constexpr OffInk kOffInk{};
 
+/// @return Remaining intensity of a menu pixel behind a fully visible badge.
+constexpr u8 backdrop(u8 level)
+{
+    return u8((level * 35u + 50) / 100);
+}
+
 /// Scale coverage after drawing, so strokes, backgrounds and ink get the
 /// same gain. Shift replaces the bypass gain, avoiding a second dimming pass.
 struct Tone {
@@ -194,7 +215,7 @@ struct Tone {
         rect(x, v, x1, y1, ink);
         rect(x, u, a, v, ink);
         rect(b, u, x1, v, ink);
-        const u8 dim = u8((ink * 35 + 50) / 100);
+        const u8 dim = backdrop(ink);
         if (t.opacity == 100) {
             rect(a, u, b, v, dim);
             return;
@@ -216,6 +237,50 @@ struct Tone {
         }
     }
 };
+/// Preblend the five text styles at the three menu brightness levels. The
+/// display task can send ordinary runs directly to the canvas in one call.
+struct CaptionInk {
+    u8 normal[256]{}, off[256]{}, dim[256]{};
+
+    constexpr CaptionInk(u8 ink, u8 paper)
+    {
+        for (u32 i = 0; i < 256; ++i) {
+            normal[i] = blend(i, ink, paper);
+            off[i] = u8((normal[i] * 50 + 50) / 100);
+            dim[i] = u8((normal[i] * kDashGain + 50) / 100);
+        }
+    }
+};
+constexpr CaptionInk kNames{kListInk, 0};
+constexpr CaptionInk kSelected[] = {{kOffWhite, 0}, {kOffWhite, kShade[1]},
+                                    {kDarkInk, kShade[2]}, {kDarkInk, kShade[3]}};
+
+/// Only text overlapping a popup needs clipping and animated shading.
+inline void menuLabel(Tone& tone, u32 x, u32 y, u32 id, const CaptionInk& ink, u32 offset = 0)
+{
+    const auto& c = tone.output;
+    const u8* levels = tone.gain == 100 ? ink.normal : tone.gain == 50 ? ink.off : ink.dim;
+    if (!tone.overlay || y + kRowHeight <= kBoxTop || y >= kBoxTop + 41) {
+        caption(id, offset, [&](const Span& s) {
+            c.fill(c.context, x + s.x - offset, y + s.y, 1, s.height, levels[s.alpha]);
+        });
+        return;
+    }
+    caption(id, offset, [&](const Span& s) {
+        const u32 col = x + s.x - offset, top = y + s.y, end = top + s.height;
+        u8 level = levels[s.alpha];
+        if (col >= tone.overlay && col < tone.overlay + 61 && top < kBoxTop + 41 && end > kBoxTop) {
+            if (tone.opacity != 100 || top < kBoxTop || end > kBoxTop + 41) {
+                // The run crosses the edge or needs to blend with the returning off box.
+                Tone::write(&tone, col, top, 1, s.height, ink.normal[s.alpha]);
+                return;
+            }
+            level = backdrop(level);
+        }
+        c.fill(c.context, col, top, 1, s.height, level);
+    });
+}
+
 /// Two 2 px strokes at 45 degrees centered on (x,y), shared by the menu and M4.
 inline void cross(const LfoCanvas& c, u32 x, u32 y, u8 level)
 {
@@ -239,7 +304,14 @@ enum class Badge { Off, Empty, Blocked };
 inline void popup(const LfoCanvas& c, u32 x, u32 y, Badge badge = Badge::Off)
 {
     constexpr u32 frameInk = 125; // Stroke level in tools/popup.swift.
+    // Each straight edge between the corners is one solid horizontal line.
+    const u8 edge = badge == Badge::Blocked ? kOffWhite : frameInk;
+    c.fill(c.context, x + 4, y, 53, 1, edge);
+    c.fill(c.context, x + 4, y + 40, 53, 1, edge);
     for (const auto& s : kPopupFrame) {
+        if (s.x >= 4 && s.x < 57) {
+            continue;
+        }
         const u8 ink = badge == Badge::Blocked
                            ? u8((s.alpha * kOffWhite + frameInk / 2) / frameInk)
                            : s.alpha;
@@ -266,7 +338,16 @@ inline void encoderMark(const LfoCanvas& c, u32 slot, u32 titleY)
     };
 
     for (u32 i = 0; i < 7; ++i) {
-        for (u32 j = 0; j < 7; ++j) {
+        // One rectangle covers the solid center of both mirrored columns.
+        u32 solid = 0;
+        while (solid < 7 && kDisc[i][solid] == 255) {
+            ++solid;
+        }
+        if (solid) {
+            c.fill(c.context, x + 6 - i, center - solid, 1, 2 * solid, kEncoderShade[slot]);
+            c.fill(c.context, x + 7 + i, center - solid, 1, 2 * solid, kEncoderShade[slot]);
+        }
+        for (u32 j = solid; j < 7; ++j) {
             const u32 coverage = kDisc[i][j];
             if (coverage) {
                 const u8 ink = u8((kEncoderShade[slot] * coverage + 127) / 255);
@@ -279,8 +360,6 @@ inline void encoderMark(const LfoCanvas& c, u32 slot, u32 titleY)
     }
 }
 
-/// Empty slots and the dash row match the dimmest list level.
-constexpr u32 kDashGain = 33;
 /// @return Column brightness as a percentage, with no cumulative dimming.
 constexpr u32 menuGain(bool shift, bool assigned, bool active)
 {
@@ -310,6 +389,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
     c.fill(c.context, 0, 0, 480, kDisplayHeight, 0);
     Tone inactive{c, kDashGain, 0};
+    Tone active{c, 100, 0};
     const LfoCanvas dash{&inactive, Tone::write};
     const u32 rows = rowCount(bank);
     // Keep the original header gap when the ninth row needs the two-pixel bottom inset.
@@ -329,7 +409,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             paper.fill(paper.context, tone.overlay, kBoxTop, 61, 41, 0);
         }
         const bool brightTitle = bank.shift && selected != 0;
-        label(brightTitle ? c : paper, left + 5, titleY, kTitles + i, kOffWhite, 0);
+        menuLabel(brightTitle ? active : tone, left + 5, titleY, kTitles + i, kSelected[0]);
         encoderMark(selected ? c : dash, i, titleY);
         const auto window = listWindow(rows, selected);
         const u32 inset = bank.aux ? 2 : window.count == kVisibleRows && kInset > 1 ? 1 : kInset;
@@ -342,15 +422,14 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             const u32 y = window.rowY(line), id = bank.aux && r ? kAux : r,
                       top = y + (r ? inset : 0);
             if (r != selected) {
-                label(r ? paper : dash, left + 5, top, id, kListInk, 0);
+                menuLabel(r ? tone : inactive, left + 5, top, id, kNames);
             } else {
                 if (i) {
                     cursor(paper, left, y, 105, kShade[i]);
                 } else {
                     outline(paper, left, y, kShade[i]);
                 }
-                label(paper, left + 5, top, id, i < 2 ? kOffWhite : kDarkInk,
-                      i ? kShade[i] : 0, offset);
+                menuLabel(tone, left + 5, top, id, kSelected[i], offset);
             }
         }
         scrollbar(paper, left + 108, rows, window);

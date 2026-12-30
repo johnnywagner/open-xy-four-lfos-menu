@@ -76,15 +76,15 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
     if (!input.steps) {
         return assigned ? LfoEdit{A::Show, slot} : LfoEdit{A::Stay};
     }
-    const u32 row = rowFor(bank, slot);
-    const u32 last = rowCount(bank) - 1;
-    if (input.steps < 0) {
-        if (!row) {
-            return {A::Stay};
-        }
-        return row == 1 ? LfoEdit{A::Clear, slot} : LfoEdit{A::Choose, slot, kTypes[row - 2]};
+    // A fast turn can deliver several detents together. Apply only the final
+    // row, clamping before addition so even an extreme delta is safe.
+    const i32 row = i32(rowFor(bank, slot));
+    const i32 last = i32(rowCount(bank)) - 1;
+    const i32 target = input.steps <= -row ? 0 : input.steps >= last - row ? last : row + input.steps;
+    if (target == row) {
+        return {A::Stay};
     }
-    return row < last ? LfoEdit{A::Choose, slot, kTypes[row]} : LfoEdit{A::Stay};
+    return target ? LfoEdit{A::Choose, slot, kTypes[target - 1]} : LfoEdit{A::Clear, slot};
 }
 
 /// M4 uses the dedicated controller and frame callbacks only.
