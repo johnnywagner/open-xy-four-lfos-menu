@@ -450,7 +450,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         scrollbar(paper, left + 108, rows, window);
         if (opacity == 100) {
             const auto power = on ? Badge::On : Badge::Off;
-            const auto missing = (bank.feedback & bit) ? Badge::Blocked : Badge::Empty;
+            const auto missing = bank.shift && (bank.feedback & bit) ? Badge::Blocked : Badge::Empty;
             popup(c, boxLeft(i), kBoxTop, empty ? missing : power);
         }
     }

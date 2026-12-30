@@ -277,8 +277,10 @@ int main()
             bank.shift = shift;
             bank.feedback = 1u << i;
             draw(bank, canvas);
-            CHECK(image[90][x + 60] == 205 && image[130][x + 60] == 205);
-            CHECK(image[110][x + 30] == 205 && image[110][x + 90] == 205);
+            // Even if a pending warning reaches the display after release, keep the frame gray.
+            const u8 edge = shift ? 205 : 125;
+            CHECK(image[90][x + 60] == edge && image[130][x + 60] == edge);
+            CHECK(image[110][x + 30] == edge && image[110][x + 90] == edge);
             CHECK(image[90][(i + 1) % 4 * 120 + 60] == 125);
             CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
             CHECK(matchesCircle(93 + x, emptyDots[i], titleY) && headingPeak(7 + x, titleY) == 68);

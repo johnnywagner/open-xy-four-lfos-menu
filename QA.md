@@ -51,13 +51,16 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Select the dash and check the entire column, including the dot, stays dim
    with Shift held. A centered boxed X should appear as soon as the dash is
    selected and stay there after several seconds, including when reopening
-   the menu. Try another turn left, Shift-turn either direction and click
-   with and without Shift. Only the outline around that X should brighten
-   for 440 ms after the last blocked input. The X stays steady and the slot
-   stays empty. Try two columns in succession to check independent timing.
-   Turn right without Shift during the flash. The X should clear immediately
-   and the first type start on. Turn back to the dash and check that the
-   X returns with its normal gray outline.
+   the menu. Without Shift, turn left past the dash repeatedly, then click.
+   The outline should stay gray and the slot should stay empty. Immediately
+   hold Shift without touching a knob. The outline should still be gray.
+   Shift-turn either way or Shift-click. Only that outline should brighten
+   for 440 ms after the last attempt. The X stays steady and the slot stays
+   empty. Try two columns in succession to check independent timing.
+   Release Shift during a flash. The outline should turn gray immediately
+   and stay gray if you press Shift again. Turn right without Shift to
+   assign and enable the first type. Check the X disappears and turning
+   back to the dash restores the X with its gray outline.
 4. Use slots 1 and 3, then 2 and 4. Hold a note and press M4 repeatedly,
    then try a chord. Check that M4 cycles and wraps once per press, without
    changing power or interrupting notes. Release M4 and the notes in both
