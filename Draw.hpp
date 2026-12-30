@@ -383,7 +383,7 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
             const u8 ink = (bank.assigned & bank.enabled & bit) ? kOffWhite : 50;
             label(c, x, y, kNumbers + i, ink, 0);
             if (!(bank.assigned & bit)) {
-                cross(c, x + kNumberSize / 2, y + kNumberSize / 2, 110);
+                cross(c, x + kNumberSize / 2, y + kNumberSize / 2, 88);
             }
         }
     }

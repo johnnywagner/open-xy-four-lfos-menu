@@ -132,11 +132,11 @@ int main()
                                 }
                             }
                             const u32 bit = 1u << i;
-                            CHECK(peak == ((mask & bit) ? 205u : ((pool & bit) ? 50u : 110u)));
+                            CHECK(peak == ((mask & bit) ? 205u : ((pool & bit) ? 50u : 88u)));
                             if (!(pool & bit)) {
                                 for (u32 d = 4; d <= 22; ++d) {
-                                    CHECK(image[top + d][x + d] == 110);
-                                    CHECK(image[top + d][x + 26 - d] == 110);
+                                    CHECK(image[top + d][x + d] == 88);
+                                    CHECK(image[top + d][x + 26 - d] == 88);
                                 }
                             }
                         } else {
