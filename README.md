@@ -61,6 +61,9 @@ up to nine choices, including the dash. Longer lists scroll independently.
 With nine visible rows, the headings and dots move up two pixels and
 the last row and scrollbar end two pixels above the bottom edge.
 The current instrument and Aux lists fit without scrolling.
+Only a selected name wider than 95 pixels scrolls sideways. It pauses at
+each end before reversing. Shift pauses movement, and picking a different
+type starts that name at the beginning. The cursor and scrollbar stay still.
 Encoder 1 uses a thin off-white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and off-white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty
@@ -74,13 +77,24 @@ Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.
 
 The display callback draws captions and overlays from `Labels.hpp` and
-`Popup.hpp`. To change the graphics, edit the scripts below and regenerate
-the coverage spans on macOS with a local copy of Univers Next Pro Light.
+`Popup.hpp`. The label generator reads the instrument IDs and captions
+together from the SDK factory catalog's `lfo_types` array. When a new SDK
+adds types, regenerate the header and rebuild. Ordinary builds use the
+checked-in headers and need neither the font nor the catalog at runtime.
 Keep the font outside the repository.
 
+On macOS, set `SDK` to the matching SDK checkout and use a local copy of
+Univers Next Pro Light.
+
 ```sh
-xcrun swift tools/labels.swift /path/to/UniversNextPro-Light.otf > Labels.hpp
+xcrun swift tools/labels.swift /path/to/UniversNextPro-Light.otf \
+  "$SDK/profiles/opxy-1.2.1/content/op1_factory.json" > Labels.hpp.new && mv Labels.hpp.new Labels.hpp
 xcrun swift tools/popup.swift /path/to/UniversNextPro-Light.otf > Popup.hpp
 ```
+
+Check that the target SDK supports each type in the editor, audio engine
+and saved projects. The current page transport uses three bits for a type
+and reserves 7 for an empty slot. Adding IDs beyond 6 requires updating
+that transport. The menu itself sizes and scrolls from the generated count.
 
 Based on the Open-XY contributors’ Four LFOs capability. MIT licensed.

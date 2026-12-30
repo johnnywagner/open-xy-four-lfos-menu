@@ -11,6 +11,10 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    or dividers. In the long-list preview, check that the headings and dots
    move up two pixels together. Only the column being turned should scroll.
    Check that the ninth row and scrollbar leave two pixels clear at the bottom.
+   For longer names, check that only a selected name scrolls sideways.
+   Watch it pause at each end, reverse and stay inside the cursor. Hold
+   Shift to pause it and select another type to restart at the beginning.
+   Check that low letters such as p and g stay inside the row.
    Check the fixed solid dots to the right of the headings, starting with
    dark gray for the first knob. Check the first off-white selection outline.
    The next three selections should have medium gray, light gray and off-white fills.

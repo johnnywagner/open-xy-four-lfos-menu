@@ -10,13 +10,48 @@
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
-/// Stock instrument IDs in selector order, after the empty row.
-constexpr u32 kTypes[] = {0, 1, 2, 3, 6};
 constexpr u32 kTypeCount = sizeof(kTypes) / sizeof(*kTypes); ///< Instrument choices.
 constexpr u32 kAux = 1 + kTypeCount;  ///< Aux caption after the dash and instrument types.
 constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, left to right.
 constexpr u32 kTitles = kNumbers + 4; ///< Left-aligned column headings.
 static_assert(sizeof(kStarts) / sizeof(*kStarts) == kTitles + 4 + 1, "caption count");
+
+/// The generator stores ink from left to right, without trailing whitespace.
+constexpr u32 captionWidth(u32 id)
+{
+    return 1u + kInk[kStarts[id + 1] - 1].x;
+}
+
+/// Select the layout at compile time. Stock names need no scrolling state.
+constexpr bool needsScrolling()
+{
+    for (u32 id = 1; id <= kTypeCount; ++id) {
+        if (captionWidth(id) > kLabelWidth) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Keep a common baseline even when a new name has a low descender.
+constexpr u32 typeInset()
+{
+    u32 bottom = 0;
+    for (u32 j = kStarts[1]; j < kStarts[kAux]; ++j) {
+        const u32 end = kInk[j].y + kInk[j].height;
+        bottom = bottom < end ? end : bottom;
+    }
+    return bottom > kRowHeight - 2 ? kRowHeight - bottom : 2;
+}
+constexpr bool kScrolling = needsScrolling();
+constexpr u32 kInset = typeInset();
+
+/// Display task only. The control callback never reads or writes the animation.
+inline LabelScroll& motion(u32 slot)
+{
+    static LabelScroll columns[4]{};
+    return columns[slot];
+}
 
 /// @return Total choices in a column, including the dash.
 constexpr u32 rowCount(const LfoBank& bank)
@@ -72,13 +107,21 @@ inline void outline(const LfoCanvas& c, u32 x, u32 y, u8 level)
 }
 
 /// @brief Paint a caption over its known background using the display's column order.
-inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
+inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper, u32 offset = 0)
 {
     for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
         const Span& s = kInk[j];
+        if constexpr (kScrolling) {
+            if (s.x < offset) {
+                continue;
+            }
+            if (s.x - offset >= kLabelWidth) {
+                break;
+            }
+        }
         const u32 a = s.alpha + (s.alpha >> 7);
         const u8 level = u8((ink * a + paper * (256 - a) + 128) >> 8);
-        c.fill(c.context, x + s.x, y + s.y, 1, s.height, level);
+        c.fill(c.context, x + s.x - offset, y + s.y, 1, s.height, level);
     }
 }
 
@@ -260,8 +303,11 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         label(brightTitle ? c : paper, left + 5, titleY, kTitles + i, kOffWhite, 0);
         encoderMark(selected ? c : dash, i, titleY);
         const auto window = listWindow(rows, selected);
-        // Allow for descenders even on the last scanline of a full list.
-        const u32 inset = window.count == kVisibleRows ? 1 : 2;
+        const u32 inset = bank.aux ? 2 : window.count == kVisibleRows && kInset > 1 ? 1 : kInset;
+        u32 offset = 0;
+        if constexpr (kScrolling) {
+            offset = motion(i).offset(selected, bank.aux ? 0 : captionWidth(selected), bank.shift);
+        }
         for (u32 line = 0; line < window.count; ++line) {
             const u32 r = window.first + line;
             const u32 y = window.rowY(line), id = bank.aux && r ? kAux : r,
@@ -274,7 +320,8 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
                 } else {
                     outline(paper, left, y, kShade[i]);
                 }
-                label(paper, left + 5, top, id, i < 2 ? kOffWhite : kDarkInk, i ? kShade[i] : 0);
+                label(paper, left + 5, top, id, i < 2 ? kOffWhite : kDarkInk,
+                      i ? kShade[i] : 0, offset);
             }
         }
         scrollbar(paper, left + 108, rows, window);
@@ -290,6 +337,11 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     if (bank.menu) {
         menu(bank, c);
         return;
+    }
+    if constexpr (kScrolling) {
+        for (u32 i = 0; i < 4; ++i) {
+            motion(i) = {};
+        }
     }
     if (!(bank.assigned & (bank.assigned - 1))) {
         return;

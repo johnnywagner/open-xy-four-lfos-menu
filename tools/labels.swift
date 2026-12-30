@@ -4,15 +4,32 @@ import Foundation
 import CoreText
 import CoreGraphics
 
-guard CommandLine.arguments.count == 2,
+guard CommandLine.arguments.count == 3,
       let provider = CGDataProvider(url: URL(fileURLWithPath: CommandLine.arguments[1]) as CFURL),
-      let face = CGFont(provider) else { fatalError("Pass a local display font path") }
+      let face = CGFont(provider) else { fatalError("Pass a local display font and the SDK factory JSON") }
+
+// Keep the type numbers and captions in the same order, even when IDs have gaps.
+struct Catalog: Decodable {
+    struct Choice: Decodable {
+        let id: UInt32
+        let type: String
+    }
+    let lfo_types: [Choice]
+}
+let catalog = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+let types = try JSONDecoder().decode(Catalog.self, from: catalog).lfo_types
+let ids = types.map { $0.id }
+precondition(ids.first == 0, "Aux requires type zero first")
+precondition(Set(ids).count == ids.count, "Duplicate LFO type ID")
+precondition(types.allSatisfy { !$0.type.isEmpty && !$0.type.contains(where: { $0.isNewline }) },
+             "LFO captions must occupy one line")
 
 let font = CTFontCreateWithGraphicsFont(face, 20, nil, nil)
-let choices = ["-", "tremolo", "value", "random", "element", "duck", "aux"]
+let choices = ["-"] + types.map { $0.type } + ["aux"]
 let numbers = ["1", "2", "3", "4"]
 let captions = choices + numbers + ["lfo 1", "lfo 2", "lfo 3", "lfo 4"]
-let width = 96, height = 20
+let height = 20
+var maxX = 0
 var index = [0]
 var spans = [String]()
 for (i, text) in captions.enumerated() {
@@ -22,9 +39,11 @@ for (i, text) in captions.enumerated() {
     ]
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
     let digit = (choices.count..<(choices.count + numbers.count)).contains(i)
-    let cell = digit ? 20 : width
     let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
-    precondition(advance < Double(cell))
+    let instrument = (1...types.count).contains(i)
+    precondition(advance < 65530 && (instrument || advance < (digit ? 20 : 96)))
+    let width = instrument ? max(96, Int(ceil(advance)) + 4) : 96
+    let cell = digit ? 20 : width
     let left = digit ? (20.0 - advance) / 2 : 0.0
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                             bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
@@ -46,7 +65,10 @@ for (i, text) in captions.enumerated() {
             let a = pixels[y * width + x]
             y += 1
             while y < height && pixels[y * width + x] == a { y += 1 }
-            if a != 0 { spans.append("{\(x),\(start),\(y - start),\(a)}") }
+            if a != 0 {
+                maxX = max(maxX, x)
+                spans.append("{\(x),\(start),\(y - start),\(a)}")
+            }
         }
     }
     precondition(spans.count > index.last! && spans.count < 65536)
@@ -62,9 +84,11 @@ print("""
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
+/// Instrument IDs in caption order, between the dash and Aux.
+constexpr u32 kTypes[] = {\(ids.map(String.init).joined(separator: ", "))};
 /// One vertical run of equal coverage in a 20-pixel row.
 struct Span {
-    u8 x;       ///< Horizontal pixel offset.
+    \(maxX > 255 ? "u16" : "u8") x;       ///< Horizontal pixel offset.
     u8 y;       ///< First row covered.
     u8 height;  ///< Number of covered rows.
     u8 alpha;   ///< Ink coverage from 1 through 255.

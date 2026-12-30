@@ -6,6 +6,8 @@
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
+/// Instrument IDs in caption order, between the dash and Aux.
+constexpr u32 kTypes[] = {0, 1, 2, 3, 6};
 /// One vertical run of equal coverage in a 20-pixel row.
 struct Span {
     u8 x;       ///< Horizontal pixel offset.

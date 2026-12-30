@@ -221,8 +221,36 @@ int main()
         for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
             const Span& span = kInk[j];
             CHECK(span.alpha && span.height && span.y + span.height <= 20);
-            if (id < kAux) CHECK(span.y + span.height <= 19);
-            CHECK(span.x < ((id >= kNumbers && id < kTitles) ? 20 : 95));
+            if (id && id < kAux) {
+                CHECK(span.y + span.height + kInset <= kRowHeight);
+                if (j > kStarts[id]) CHECK(span.x >= kInk[j - 1].x);
+            } else {
+                CHECK(span.x < ((id >= kNumbers && id < kTitles) ? 20 : 95));
+            }
+        }
+        if (captionWidth(id) > kLabelWidth) {
+            // Compare both ends and the midpoint to the original unscrolled ink.
+            const u32 travel = captionWidth(id) - kLabelWidth;
+            const u32 offsets[] = {0, travel / 2, travel};
+            for (u32 offset : offsets) {
+                u8 expected[kRowHeight][kLabelWidth]{};
+                for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
+                    const auto& s = kInk[j];
+                    if (s.x < offset || s.x - offset >= kLabelWidth) continue;
+                    const u32 a = s.alpha + (s.alpha >> 7);
+                    for (u32 y = s.y; y < s.y + s.height; ++y) {
+                        expected[y][s.x - offset] = u8((kOffWhite * a + 128) >> 8);
+                    }
+                }
+                fill(nullptr, 0, 0, 480, kRowHeight, 0);
+                label(canvas, 132, 0, id, kOffWhite, 0, offset);
+                for (u32 y = 0; y < kRowHeight; ++y) {
+                    for (u32 x = 0; x < 480; ++x) {
+                        const u8 ink = x >= 132 && x < 132 + kLabelWidth ? expected[y][x - 132] : 0;
+                        CHECK(image[y][x] == ink);
+                    }
+                }
+            }
         }
     }
     for (u32 aux = 0; aux < 2; ++aux) {
@@ -261,7 +289,7 @@ int main()
                 CHECK(!image[y - 1][x] && !image[y + 20][x]);
                 CHECK(!image[y + 10][x - 1] && !image[y + 10][x + 105]);
                 CHECK(!image[view.rowY(0) + 10][x]);
-                CHECK(image[y + 10][x + 95] == (i ? bright[i] : 0));
+                CHECK(image[y + 10][x + 100] == (i ? bright[i] : 0));
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x, headingY) == 205);

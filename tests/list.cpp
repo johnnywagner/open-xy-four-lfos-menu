@@ -27,6 +27,23 @@ void fill(void* context, u32 x, u32 y, u32 width, u32 height, u8)
 
 int main()
 {
+    LabelScroll name{};
+    for (u32 frame = 0; frame < 100; ++frame) {
+        CHECK(name.offset(1, kLabelWidth, false) == 0);
+    }
+    constexpr u32 widths[] = {96, 135, 280};
+    for (u32 width : widths) {
+        const u32 travel = width - kLabelWidth;
+        for (u32 f = 0; f < 32; ++f) CHECK(name.offset(2, width, false) == 0);
+        for (u32 f = 0; f < travel; ++f) CHECK(name.offset(2, width, false) == f);
+        for (u32 f = 0; f < 50; ++f) CHECK(name.offset(2, width, true) == travel);
+        for (u32 f = 0; f < 32; ++f) CHECK(name.offset(2, width, false) == travel);
+        for (u32 f = 0; f < travel; ++f) CHECK(name.offset(2, width, false) == travel - f);
+        CHECK(name.offset(2, width, false) == 0);
+        for (u32 f = 0; f < 32; ++f) CHECK(name.offset(2, width, false) == 0);
+        CHECK(name.offset(2, width, false) == 1);
+        CHECK(name.offset(3, width, false) == 0);
+    }
     for (u32 rows = 1; rows <= 256; ++rows) {
         u32 lastTop = 40;
         for (u32 selected = 0; selected < rows; ++selected) {

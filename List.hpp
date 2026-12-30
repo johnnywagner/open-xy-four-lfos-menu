@@ -10,6 +10,36 @@ constexpr u8 kOffWhite = 0xcd;      ///< Stock LFO foreground and lightest encod
 constexpr u32 kVisibleRows = 9;     ///< Includes the empty choice when at the top.
 constexpr u32 kDisplayHeight = 222; ///< Height of the M4 canvas in pixels.
 constexpr u32 kRowHeight = 20;      ///< Vertical pitch in display pixels.
+constexpr u32 kLabelWidth = 95;     ///< Five pixels of padding inside each 105 px cursor.
+
+/// Display-only motion for a selected name that doesn't fit. Hold both ends
+/// for 32 display frames and move one pixel per frame between them.
+struct LabelScroll {
+    u32 row = 0;
+    u32 frame = 0;
+
+    /// @return Horizontal clipping offset for this column, in pixels.
+    u32 offset(u32 selected, u32 width, bool pause)
+    {
+        if (selected != row || width <= kLabelWidth) {
+            row = selected;
+            frame = 0;
+        }
+        if (width <= kLabelWidth) {
+            return 0;
+        }
+        constexpr u32 kHold = 32;
+        const u32 travel = width - kLabelWidth;
+        const u32 half = kHold + travel;
+        const u32 t = frame < half ? frame : frame - half;
+        const u32 distance = t < kHold ? 0 : t - kHold;
+        const u32 x = frame < half ? distance : travel - distance;
+        if (!pause && ++frame == 2 * half) {
+            frame = 0;
+        }
+        return x;
+    }
+};
 
 /// @brief A slice of a column, with no mutable scroll state between frames.
 struct ListWindow {
