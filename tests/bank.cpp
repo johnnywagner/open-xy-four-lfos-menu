@@ -526,6 +526,39 @@ int main()
         draw(bank, canvas);
         CHECK(image[y(1)][7] == dim[0]);
     }
+    // M4 follows the last real edit in this menu visit, including bypassed slots.
+    bank = {0, 15, 15, {}, false, false, true, false};
+    CHECK(control(bank, {4, 0, true}).action == A::Menu);
+    bank.menu = true;
+    const auto opens = [&](u32 slot) {
+        const auto edit = control(bank, {4, 0, false});
+        return edit.action == A::Show && edit.slot == slot;
+    };
+    const auto choose = control(bank, {2, 1, false});
+    CHECK(choose.action == A::Choose);
+    bank.type[2] = choose.type;
+    CHECK(opens(2));
+    CHECK(control(bank, {1, 0, true}).action == A::Toggle);
+    bank.enabled &= ~2u;
+    CHECK(opens(1));
+    CHECK(control(bank, {3, 1, true}).action == A::Stay && opens(1));
+    CHECK(control(bank, {1, 1, true}).action == A::Toggle);
+    bank.enabled |= 2u;
+    CHECK(opens(1));
+    CHECK(control(bank, {2, -1, true}).action == A::Toggle);
+    bank.enabled &= ~4u;
+    CHECK(opens(2));
+    CHECK(control(bank, {2, -8, false}).action == A::Clear);
+    bank.assigned &= ~4u;
+    CHECK(control(bank, {2, 0, true}).action == A::Stay && opens(1));
+    CHECK(control(bank, {2, -1, false}).action == A::Stay && opens(1));
+    const auto explicitClick = control(bank, {3, 0, false});
+    CHECK(explicitClick.action == A::Show && explicitClick.slot == 3);
+    bank.menu = false;
+    bank.selected = 3;
+    CHECK(control(bank, {4, 0, true}).action == A::Menu);
+    bank.menu = true;
+    CHECK(control(bank, {4, 0, false}).action == A::Close);
     CHECK(!outside && !tooBright);
     return 0;
 }

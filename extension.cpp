@@ -30,16 +30,46 @@ constexpr u32 next(const LfoBank& bank, u32 mask)
     return bank.selected;
 }
 
+/// Controller only. Remember each edited slot once, newest last. A clear
+/// can remove the latest choice without losing the preceding one.
+struct MenuEdits {
+    u8 order[4] = {};
+    u32 count = 0;
+
+    /// @param slot Logical slot 0 through 3 after a type or power change.
+    void remember(u32 slot)
+    {
+        u32 kept = 0;
+        for (u32 i = 0; i < count; ++i) {
+            if (order[i] != slot) {
+                order[kept++] = order[i];
+            }
+        }
+        order[kept] = u8(slot);
+        count = kept + 1;
+    }
+};
+
 /// @param bank Current logical slots.
 /// @param input One turn, click or M4 press.
 /// @return At most one edit. The SDK retains routing, storage and step locks.
 LfoEdit control(const LfoBank& bank, const LfoInput& input)
 {
     using A = LfoAction;
+    static MenuEdits edits{};
     if (input.position == 4) {
         const u32 pool = bank.assigned;
         if (!bank.menu && input.shift) {
+            edits.count = 0;
             return {A::Menu};
+        }
+        if (bank.menu) {
+            for (u32 i = edits.count; i; --i) {
+                const u32 slot = edits.order[i - 1];
+                if (pool & (1u << slot)) {
+                    return {A::Show, slot};
+                }
+            }
         }
         // Bypassed pages stay in order. Only an empty page is skipped.
         if (pool && (!(pool & (1u << bank.selected)) ||
@@ -71,6 +101,9 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
         if (!assigned || (input.steps && (input.steps > 0) == on)) {
             return {A::Stay};
         }
+        if (bank.menu) {
+            edits.remember(slot);
+        }
         return {A::Toggle, slot};
     }
     if (!input.steps) {
@@ -84,7 +117,11 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
     if (target == row) {
         return {A::Stay};
     }
-    return target ? LfoEdit{A::Choose, slot, kTypes[target - 1]} : LfoEdit{A::Clear, slot};
+    if (!target) {
+        return {A::Clear, slot};
+    }
+    edits.remember(slot);
+    return {A::Choose, slot, kTypes[target - 1]};
 }
 
 /// M4 uses the dedicated controller and frame callbacks only.

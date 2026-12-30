@@ -30,10 +30,16 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   click or turn either way to briefly brighten the outline. Releasing
   Shift returns it to gray. Turn right without Shift to assign the first
   type and remove the X.
-  Press **M4** to leave the menu. If the current slot was removed, this
-  opens the next assigned slot, if any.
-- Press **M4** to enter the editor. With zero or one assigned LFO, stock
-  handles the usual M4 tap. With two or more assigned, each additional
+- In the menu, **M4** opens the last LFO whose type or power you changed
+  during this visit. Switching it off still counts. If you clear it,
+  M4 opens the most recent edit that is still assigned. A turn that
+  changes nothing leaves the choice alone. With no edits left, M4 returns
+  to the current LFO or the next assigned one if you cleared it.
+- With four **–** selections, opening **Shift + M4** from another page
+  uses LFO 1 for the stock fallback. Even one assigned LFO prevents this,
+  including one that's off.
+- Outside the menu, press **M4** to enter the editor. With zero or one
+  assigned LFO, stock handles the usual M4 tap. With two or more assigned, each additional
   press cycles through them in order, even while you hold notes or chords.
   The cycle includes switched-off slots and skips empty ones. A small gray
   **lfo** label and four numbers appear on the right only when cycling.

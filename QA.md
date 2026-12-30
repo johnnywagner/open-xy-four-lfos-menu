@@ -105,6 +105,17 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Clear the last slot. Close the menu and press M4 both on and off the LFO
    page. Expect stock operation with no selector or numbers. Open the
    menu with Shift + M4 and add a new slot.
+   Clear all four slots to **–** after editing LFO 4. Press M3, then
+   Shift + M4. Stock should bring up LFO 1, with 2–4 still empty. Repeat
+   from LFO 2 and 3. Four assigned **off** slots should keep their order
+   and settings. Opening the menu while already on M4 should keep your place.
+   In a fresh menu visit, change the type in column 3 and press M4. Expect
+   LFO 3. Reopen the menu, switch LFO 2 off and press M4. Expect LFO 2
+   still off. Try both Shift-click and Shift-turn, including switching back on.
+   Change 3, change 4, then clear 4. M4 should open 3. A turn at a list
+   boundary or a repeated power command should leave the target unchanged.
+   Click another assigned knob to open it directly. Reopen the menu without
+   making an edit and press M4 to check it returns to that same LFO.
 6. Check FX I, FX II and a shared Aux page. Confirm the Aux choice and
    destination controls. Verify that a controller with its own M4 stays in charge.
 7. Change tabs and tracks while a column is open. Check Shift turns in the
