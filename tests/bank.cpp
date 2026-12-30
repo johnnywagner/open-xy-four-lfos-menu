@@ -26,19 +26,37 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 }
 constexpr LfoCanvas canvas{nullptr, fill};
 
-// Check the flush tab, track and one pixel of clear space around the switch.
-bool matchesSwitch(u32 left, u8 leftInk, u8 rightInk)
+// The center encodes power. Shift changes only brightness.
+bool matchesCircle(u32 left, bool on, u8 ink)
 {
+    if (image[27][left + 6] != (on ? ink : 0) || image[27][left + 1] != ink) return false;
     for (u32 y = 20; y <= 35; ++y) {
-        for (u32 x = left - 1; x <= left + 28; ++x) {
-            const bool inside = x >= left && x < left + 28 && y >= 21 && y < 35;
-            const u8 ink = x < left + 14 ? leftInk : rightInk;
-            const bool corner = (x == left || x == left + 27) && (y == 21 || y == 34);
-            const u8 expected = !inside ? 0 : (corner ? 3 * ink / 8 : ink);
-            if (image[y][x] != expected) return false;
+        for (u32 x = left - 15; x <= left + 14; ++x) {
+            const u8 pixel = image[y][x];
+            if (x < left || x >= left + 14 || y == 20 || y == 35) {
+                if (pixel) return false;
+            } else if (pixel > ink || pixel != image[55 - y][x] ||
+                       pixel != image[y][left + 13 - (x - left)]) {
+                return false;
+            }
         }
     }
     return true;
+}
+
+// Every dimmed row uses the same thin white outline and dim label.
+bool dimmedRow(u32 left, u32 top)
+{
+    if (image[top + 10][left] != 205 || image[top + 10][left + 104] != 205 ||
+        image[top][left + 25] != 205 || image[top + 19][left + 25] != 205) return false;
+    u8 peak = 0;
+    for (u32 y = top + 2; y < top + 18; ++y) {
+        for (u32 x = left + 2; x < left + 103; ++x) {
+            if (image[y][x] > peak) peak = image[y][x];
+        }
+        if (image[y][left + 100]) return false;
+    }
+    return peak > 0 && peak <= 99;
 }
 
 u8 headingPeak(u32 left)
@@ -148,9 +166,8 @@ int main()
         }
     }
     constexpr u8 bright[] = {205, 75, 150, 205};
-    constexpr u8 dim[] = {103, 38, 75, 103};
     for (u32 i = 0; i < 4; ++i) {
-        CHECK(image[60][7 + i * 120] == dim[i]);
+        CHECK(dimmedRow(7 + i * 120, 50));
         CHECK(headingPeak(7 + i * 120) == 103);
         for (u32 y = 21; y < 35; ++y) {
             for (u32 x = 79; x < 107; ++x) {
@@ -196,12 +213,12 @@ int main()
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x) == 205);
-                const u32 left = x + 72;
-                CHECK(matchesSwitch(left, 75, 205));
+                const u32 left = x + 86;
+                CHECK(matchesCircle(left, true, 104));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesSwitch(left, 220, 20));
-                CHECK(image[28][(i + 1) % 4 * 120 + 79] == 0);
+                CHECK(matchesCircle(left, true, 255));
+                CHECK(image[28][(i + 1) % 4 * 120 + 94] == 0);
                 bank.shift = false;
                 if (bank.aux) {
                     for (u32 j = 90; j < 170; ++j) {
@@ -213,14 +230,13 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
-                CHECK(matchesSwitch(left, 125, 50));
+                CHECK(dimmedRow(x, y));
+                CHECK(matchesCircle(left, false, 104));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesSwitch(left, 20, 220));
+                CHECK(matchesCircle(left, false, 255));
                 bank.shift = false;
-                CHECK(image[y + 10][x] == dim[i]);
-                CHECK(image[y + 10][x + 104] == dim[i]);
-                CHECK(image[y + 10][x + 95] == (i ? dim[i] : 0));
+                CHECK(dimmedRow(x, y));
                 CHECK(rowFor(bank, i) == r + 1);
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);

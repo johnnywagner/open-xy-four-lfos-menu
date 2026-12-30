@@ -50,7 +50,7 @@ inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level)
     }
 }
 
-/// @brief Outline the dark encoder's selection with the stock one-pixel stroke.
+/// @brief Outline a dimmed selection or the dark encoder's active row.
 inline void outline(const LfoCanvas& c, u32 x, u32 y, u8 level)
 {
     cursor(c, x, y, 105, level);
@@ -74,22 +74,42 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
     }
 }
 
-/// @brief Two-position switch with a square tab flush against the track edges.
-/// @param c Menu canvas with the black background already drawn.
-/// @param x Left edge of the 28-pixel slot.
-/// @param on Right for on, left for bypass.
-/// @param shift Light the track and darken the tab without changing position.
-inline void powerSwitch(const LfoCanvas& c, u32 x, bool on, bool shift)
+/// @brief Fixed 14-pixel power indicator. A filled circle means on, a ring means bypass.
+/// @param c Menu canvas, already cleared to black.
+/// @param x Left edge of the circle.
+/// @param on Fill the center when enabled.
+/// @param shift Brighten either symbol while the encoder controls power.
+inline void powerIndicator(const LfoCanvas& c, u32 x, bool on, bool shift)
 {
-    const u8 track = shift ? 220 : (on ? 75 : 50);
-    const u8 tab = shift ? 20 : (on ? 205 : 125);
-    // The two halves meet edge to edge. Soften only the four outer corners.
-    for (u32 side = 0; side < 2; ++side) {
-        const u8 ink = (side == u32(on)) ? tab : track;
-        c.fill(c.context, x + 14 * side, 21, 14, 14, ink);
-        const u32 edge = x + 27 * side;
-        c.fill(c.context, edge, 21, 1, 1, 3 * ink / 8);
-        c.fill(c.context, edge, 34, 1, 1, 3 * ink / 8);
+    // One quadrant from the center out. Coverage is sampled on a 16 by 16 grid.
+    constexpr u8 kDisc[7][7] = {
+        {255, 255, 255, 255, 255, 255, 217},
+        {255, 255, 255, 255, 255, 255, 179},
+        {255, 255, 255, 255, 255, 255, 101},
+        {255, 255, 255, 255, 255, 224,   9},
+        {255, 255, 255, 255, 245,  57,   0},
+        {255, 255, 255, 224,  57,   0,   0},
+        {217, 179, 101,   9,   0,   0,   0},
+    };
+    constexpr u8 kRingCenter[5][5] = {
+        {0,  0,   0,   0,   8},
+        {0,  0,   0,   0,  62},
+        {0,  0,   0,   0, 174},
+        {0,  0,   0, 115, 255},
+        {8, 62, 174, 255, 245},
+    };
+    const u32 level = shift ? 255 : 104;
+    for (u32 i = 0; i < 7; ++i) {
+        for (u32 j = 0; j < 7; ++j) {
+            const u32 coverage = !on && i < 5 && j < 5 ? kRingCenter[i][j] : kDisc[i][j];
+            if (coverage) {
+                const u8 ink = u8((level * coverage + 127) / 255);
+                c.fill(c.context, x + 6 - i, 27 - j, 1, 1, ink);
+                c.fill(c.context, x + 7 + i, 27 - j, 1, 1, ink);
+                c.fill(c.context, x + 6 - i, 28 + j, 1, 1, ink);
+                c.fill(c.context, x + 7 + i, 28 + j, 1, 1, ink);
+            }
+        }
     }
 }
 
@@ -103,10 +123,9 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const u32 left = 7 + i * 120;
         const bool on = bank.enabled & (1u << i);
         const u8 text = on ? 198 : 99;
-        const u8 highlight = on ? kShade[i] : (kShade[i] + 1) / 2;
         label(c, left + 5, 20, kTitles + i, on ? 205 : 103, 0);
         if (bank.assigned & (1u << i)) {
-            powerSwitch(c, left + 72, on, bank.shift);
+            powerIndicator(c, left + 86, on, bank.shift);
         }
         const u32 selected = rowFor(bank, i);
         for (u32 row = 0; row < (bank.aux ? 2u : 6u); ++row) {
@@ -115,13 +134,12 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             const u32 labelTop = y + (row ? 2 : 0);
             if (selected != row) {
                 label(c, left + 5, labelTop, caption, text, 0);
-            } else if (!i) {
-                outline(c, left, y, highlight);
-                label(c, left + 5, labelTop, caption, highlight, 0);
+            } else if (!on || !i) {
+                outline(c, left, y, kShade[0]);
+                label(c, left + 5, labelTop, caption, on ? kShade[0] : text, 0);
             } else {
-                cursor(c, left, y, 105, highlight);
-                const u8 ink = i == 1 ? (on ? 205 : 103) : (on ? 20 : 10);
-                label(c, left + 5, labelTop, caption, ink, highlight);
+                cursor(c, left, y, 105, kShade[i]);
+                label(c, left + 5, labelTop, caption, i == 1 ? 205 : 20, kShade[i]);
             }
         }
     }
