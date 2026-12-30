@@ -74,8 +74,8 @@ type starts that name at the beginning. The cursor and scrollbar stay still.
 Encoder 1 uses a thin off-white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and off-white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty
-column dims its heading, list and dot. The boxed X stays visible with
-or without Shift.
+column dims its heading, list and dot. The X stays centered in a square
+frame with or without Shift.
 
 An assigned LFO that's switched off shows a boxed **off** over the dimmed
 list. Turn its knob to see the list while choosing another type. The box

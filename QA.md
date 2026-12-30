@@ -35,9 +35,9 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Hold Shift. The boxes should return immediately, the lists and selections
    should dim equally and all assigned headings should be bright.
    Select the dash and check the entire column, including the dot, stays dim
-   with Shift held. A centered boxed X should appear as soon as the dash is
-   selected and stay there after several seconds, including when reopening
-   the bank. Try another turn left, Shift-turn either direction and click
+   with Shift held. A centered X in a 41 × 41 px square should appear as
+   soon as the dash is selected and stay there after several seconds, even
+   after reopening the bank. Try another turn left, Shift-turn either way and click
    with and without Shift. The X should stay steady and the slot empty.
    Turn right without Shift. The X should clear and the first type start on.
 4. Use slots 1 and 3, then 2 and 4. Hold a note and press M4 repeatedly,
