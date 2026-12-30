@@ -32,8 +32,8 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 - Press **M4** to enter the editor. With zero or one assigned LFO, stock
   handles the usual M4 tap. With two or more assigned, each additional
   press cycles through them in order, even while you hold notes or chords.
-  The cycle includes switched-off slots and skips empty ones. The four
-  numbers appear down the right side only when cycling.
+  The cycle includes switched-off slots and skips empty ones. A small gray
+  **lfo** label and four numbers appear on the right only when cycling.
   The rounded off-white box marks the current editor. Active numbers
   use the same off-white as the stock LFO page. A dark number means off.
   An X over a dark number means the slot is empty.

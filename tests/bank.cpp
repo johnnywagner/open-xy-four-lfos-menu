@@ -109,14 +109,22 @@ int main()
                 draw(bank, canvas);
                 CHECK((writes > 0) == many);
                 if (many) {
+                    u8 labelPeak = 0;
                     for (u32 y = 0; y < 222; ++y) {
                         for (u32 x = 0; x < 480; ++x) {
                             if (image[y][x]) {
-                                CHECK(x >= 437 && x < 463 && y >= 53 && y < 169);
+                                if (y < 53) {
+                                    CHECK(x >= 445 && x < 455 && y >= 37 && y <= 45);
+                                    if (image[y][x] > labelPeak) labelPeak = image[y][x];
+                                    continue;
+                                }
+                                CHECK(x >= 437 && x < 463 && y < 169);
                                 CHECK((y - 53) % 30 < 26);
                             }
                         }
                     }
+                    CHECK(labelPeak > 50 && labelPeak <= 100);
+                    CHECK(image[41][445] && image[42][454]);
                     for (u32 i = 0; i < 4; ++i) {
                         const u32 x = 437, top = 53 + 30 * i;
                         const bool boxed = i == front && !empty;
@@ -267,8 +275,8 @@ int main()
             CHECK(palette.dim[coverage] == (level * 33 + 50) / 100);
         }
     }
-    // Every fixed caption must fit its cell with a five-pixel left inset.
-    for (u32 id = 0; id < kTitles + 4; ++id) {
+    // Check the centered M4 column and the menu captions against their cells.
+    for (u32 id = 0; id <= kPageHeading; ++id) {
         CHECK(kStarts[id + 1] > kStarts[id]);
         for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
             const Span& span = kInk[j];
@@ -278,7 +286,7 @@ int main()
                 CHECK(span.y + span.height + kInset <= kRowHeight);
                 if (j > kStarts[id]) CHECK(span.x >= kInk[j - 1].x);
             } else {
-                CHECK(span.x < (number ? 26 : 95));
+                CHECK(span.x < (number || id == kPageHeading ? kNumberSize : kLabelWidth));
             }
         }
         if (captionWidth(id) > kLabelWidth) {

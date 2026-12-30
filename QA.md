@@ -56,7 +56,9 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    then try a chord. Check that M4 cycles and wraps once per press, without
    changing power or interrupting notes. Release M4 and the notes in both
    orders. Try Shift + M4 while holding notes. Check the numbers run from
-   1 to 4 down the right margin. Compare the box and active numbers to the stock LFO graphics.
+   1 to 4 down the right margin. Check that the gray “lfo” is centered
+   above 1 and matches the size and baseline of “speed” and “amount”.
+   Compare the box and active numbers to the stock LFO graphics.
    They should share the same off-white with no brighter fringe around the
    dark digit. Check for stray dots on the left. Switch slot 3 off and confirm M4 still
    visits it. Its unselected number should be dark gray. Empty numbers
@@ -71,7 +73,7 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    parameters and other slots stay unchanged and the second turn has no
    extra effect. Check the center off box, the current number highlight,
    and the dim number after cycling away. Repeat while holding a note.
-   Reduce the assigned set to one and confirm the numbers disappear
+   Reduce the assigned set to one and confirm the label and numbers disappear
    and stock M4 toggles the remaining LFO, including while playing notes.
    Verify the same knob 1 shortcut with that single LFO.
    Clear the last slot. Close the menu and press M4 both on and off the LFO
