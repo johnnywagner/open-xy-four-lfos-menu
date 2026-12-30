@@ -60,7 +60,8 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    edge of the number box and shares the baseline, size, spacing and
    weight of “speed” and “amount”. Let the controls settle and compare
    the gray with “vol” on Tremolo and “amount” on Value and Duck. The
-   “o” and “l” in “vol” should match those in “lfo”. Turn a knob and
+   “lfo” heading uses gray level 71 while those labels rest at 75.
+   Check that the words look balanced on the device. Turn a knob and
    check that only its own caption brightens. Check the first visit and
    the return from another page.
    Tap Bar and release it on M4 with two or more slots assigned.
