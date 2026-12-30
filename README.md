@@ -12,13 +12,13 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   it on. Changing an assigned type resets its controls and keeps its on/off
   state. Instruments offer Tremolo, Value, Random, Element and Duck. Aux
   tracks use their own stock oscillator and routing.
-- **Click** a knob to switch its LFO off or on. The bank stays open and
+- **Shift + click** a knob to switch its LFO off or on. The bank stays open and
   keeps the LFO's settings. You can also hold Shift and turn left for off
   or right for on.
   Further turns in the same direction have no effect. Bypassed slots stay
   in the rotation and their columns dim. The **–** at the top removes a
   slot and clears its controls. Sequencer locks stay with the slot number.
-- **Shift + click** a knob to open its LFO's M4 editor. A bypassed LFO
+- **Click** a knob to open its LFO's M4 editor. A bypassed LFO
   stays off when you open it.
   Clicking an empty column with or without Shift flashes a boxed X for 440 ms.
   Press **M4** to leave the menu. If the current slot was removed, this
@@ -41,7 +41,7 @@ that combination as empty.
 ## Development
 
 Use the matching Open-XY SDK with the experimental `lfoPage` interface
-and the `LfoBank::feedback` field. From the SDK checkout
+and the `lfoFeedbackLevel` helper. From the SDK checkout
 with this repository next to it, run
 
 ```sh
@@ -68,7 +68,8 @@ column dims everything, including its dot.
 
 An assigned LFO that's switched off shows a boxed **off** over the dimmed
 list. Turn its knob to see the list while choosing another type. The box
-returns one second after the last turn or as soon as you hold Shift.
+stays hidden for 350 ms after the last turn, then fades in over 150 ms.
+Each knob has its own timer. Holding Shift restores the box immediately.
 Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.
 

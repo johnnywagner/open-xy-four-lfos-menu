@@ -98,12 +98,37 @@ constexpr u32 boxLeft(u32 slot)
     return 120 * slot + 30;
 }
 
+/// Read-only lookup for the short return animation. The display canvas is write-only.
+/// Zero means the underlying list is visible through the shaded interior.
+struct OffInk {
+    u8 pixels[61][41]{};
+
+    constexpr OffInk()
+    {
+        for (const auto& s : kPopupFrame) {
+            add(s);
+        }
+        for (const auto& s : kOffCaption) {
+            add(s);
+        }
+    }
+
+    constexpr void add(const Span& s)
+    {
+        for (u32 i = 0; i < s.height; ++i) {
+            pixels[s.x][s.y + i] = s.alpha;
+        }
+    }
+};
+constexpr OffInk kOffInk{};
+
 /// Scale coverage after drawing, so strokes, backgrounds and ink get the
 /// same gain. Shift replaces the bypass gain, avoiding a second dimming pass.
 struct Tone {
     const LfoCanvas& output;
     u32 gain;
     u32 overlay;
+    u32 opacity = 100;
     /// @brief Scale one rectangle. Reduce only its intersection with the popup.
     static void write(void* p, u32 x, u32 y, u32 w, u32 h, u8 value)
     {
@@ -126,7 +151,26 @@ struct Tone {
         rect(x, v, x1, y1, ink);
         rect(x, u, a, v, ink);
         rect(b, u, x1, v, ink);
-        rect(a, u, b, v, u8((ink * 35 + 50) / 100));
+        const u8 dim = u8((ink * 35 + 50) / 100);
+        if (t.opacity == 100) {
+            rect(a, u, b, v, dim);
+            return;
+        }
+        // Blend each intersecting run with the finished popup, including its backdrop.
+        // Group adjacent pixels along the physical column to keep fills bounded.
+        for (u32 col = a; col < b; ++col) {
+            const auto& mask = kOffInk.pixels[col - t.overlay];
+            for (u32 row = u; row < v;) {
+                const u8 mark = mask[row - kBoxTop];
+                const u32 target = mark ? mark : dim;
+                const u8 level = u8((ink * (100 - t.opacity) + target * t.opacity + 50) / 100);
+                const u32 start = row++;
+                while (row < v && mask[row - kBoxTop] == mark) {
+                    ++row;
+                }
+                rect(col, start, col + 1, row, level);
+            }
+        }
     }
 };
 /// The off caption and empty-slot X share one frame and the same background gain.
@@ -201,12 +245,17 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
     for (u32 i = 0; i < 4; ++i) {
         const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
         const bool on = selected && (bank.enabled & bit);
-        const bool recent = bank.feedback & bit;
-        const bool empty = !selected && recent;
-        const bool box = empty || (selected && !on && !recent);
-        Tone tone{c, menuGain(bank.shift, selected != 0, on), box ? boxLeft(i) : 0u};
+        const bool empty = !selected && (bank.feedback & bit);
+        const u32 opacity = selected && !on ? 100 - lfoFeedbackLevel(bank, i) : 0;
+        const bool box = empty || opacity == 100;
+        Tone tone{c, menuGain(bank.shift, selected != 0, on),
+                  empty || opacity ? boxLeft(i) : 0u, empty ? 100u : opacity};
         const LfoCanvas shaded{&tone, Tone::write};
         const auto& paper = tone.gain == 100 ? c : shaded;
+        if (opacity && opacity < 100) {
+            // Start with the box over black. Later list strokes blend against the same mask.
+            paper.fill(paper.context, tone.overlay, kBoxTop, 61, 41, 0);
+        }
         const bool brightTitle = bank.shift && selected != 0;
         label(brightTitle ? c : paper, left + 5, titleY, kTitles + i, kOffWhite, 0);
         encoderMark(selected ? c : dash, i, titleY);

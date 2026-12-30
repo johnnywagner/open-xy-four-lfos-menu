@@ -144,8 +144,8 @@ int main()
                     const bool assigned = pool & (1u << slot);
                     const auto click = control(bank, {slot, 0, false});
                     const auto shiftClick = control(bank, {slot, 0, true});
-                    CHECK(click.action == (assigned ? A::Toggle : A::Stay));
-                    CHECK(shiftClick.action == (assigned ? A::Show : A::Stay));
+                    CHECK(click.action == (assigned ? A::Show : A::Stay));
+                    CHECK(shiftClick.action == (assigned ? A::Toggle : A::Stay));
                     if (assigned) CHECK(click.slot == slot && shiftClick.slot == slot);
                 }
                 for (i32 steps = -2; steps <= 2; ++steps) {
@@ -240,9 +240,9 @@ int main()
                 bank.type[i] = turn.type;
                 bank.assigned |= bit;
                 bank.enabled |= bit;
-                const auto toggle = control(bank, {i, 0, false});
+                const auto toggle = control(bank, {i, 0, true});
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
-                const auto open = control(bank, {i, 0, true});
+                const auto open = control(bank, {i, 0, false});
                 CHECK(open.action == A::Show && open.slot == i);
                 draw(bank, canvas);
                 const u32 x = 7 + i * 120;
@@ -288,9 +288,32 @@ int main()
                 const u32 center = i * 120 + 60;
                 CHECK(image[90][center] == 125 && image[130][center] == 125);
                 CHECK(image[110][center - 16] == 205);
+                u8 covered[41][61], clear[41][61];
+                const auto capture = [&](u8 (&pixels)[41][61]) {
+                    for (u32 v = 0; v < 41; ++v) {
+                        for (u32 u = 0; u < 61; ++u) {
+                            pixels[v][u] = image[90 + v][center - 30 + u];
+                        }
+                    }
+                };
+                capture(covered);
                 bank.feedback = bit;
                 draw(bank, canvas);
                 CHECK(image[90][center] < 125 && dimmedRow(i, y, half[i]));
+                capture(clear);
+                // Every pixel, including the list behind the caption, fades between endpoints.
+                for (u32 step = 1; step <= 5; ++step) {
+                    bank.feedback = bit | (step << (4 + i * 3));
+                    draw(bank, canvas);
+                    const u32 a = (100 * step + 3) / 6;
+                    for (u32 v = 0; v < 41; ++v) {
+                        for (u32 u = 0; u < 61; ++u) {
+                            const u32 mix = a * covered[v][u] + (100 - a) * clear[v][u];
+                            CHECK(image[90 + v][center - 30 + u] == (mix + 50) / 100);
+                        }
+                    }
+                    CHECK(dimmedRow(i, y, half[i]));
+                }
                 bank.feedback = 0;
                 bank.shift = true;
                 draw(bank, canvas);

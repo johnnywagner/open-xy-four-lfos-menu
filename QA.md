@@ -16,14 +16,17 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    The next three selections should have medium gray, light gray and off-white fills.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one step per turn. Listen for the correct type.
-3. Set a nonzero amount and rate. In the bank, click the knob without Shift.
+3. Set a nonzero amount and rate. In the bank, Shift-click the knob.
    The bank should stay open with a centered boxed **off** over the dimmed
-   text and selection. Only this modulation should stop. Click again and
-   check it resumes unchanged. Shift-turn left twice to switch off and
-   right twice to resume.
+   text and selection. Only this modulation should stop. Shift-click again
+   and check it resumes unchanged. Release Shift and the knob in both
+   orders and check that no extra toggle occurs. Shift-turn left twice to
+   switch off and right twice to resume.
    Switch off again and turn the knob without Shift. Confirm the type changes
-   while modulation stays off. The box should disappear until a second after
-   the last turn. Try two knobs at once and check the delays independently.
+   while modulation stays off. The box should disappear, stay hidden for
+   350 ms after the last turn and fade back in over 150 ms. Turn again
+   during the fade and check it clears immediately. Try two knobs at once
+   and check that each box returns independently.
    Hold Shift. The boxes should return immediately, the lists and selections
    should dim equally and all assigned headings should be bright.
    Select the dash and check the entire column, including the dot, stays dim
@@ -37,9 +40,8 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    visits it. Its unselected number should appear brighter than an empty
    number and dimmer than an active number. Switch all assigned LFOs off
    and repeat the cycle. Test all four slots. Check the bottom of each stock page for overlap.
-5. Shift-click a bypassed LFO and check its M4 editor opens with the LFO
-   still off. Repeat with an active LFO and check it stays on. Release Shift
-   and the knob in both orders and check that no extra toggle occurs.
+5. Click a bypassed LFO and check its M4 editor opens with the LFO
+   still off. Repeat with an active LFO and check it stays on.
    Reduce the assigned set to one and confirm the number row disappears
    and stock M4 toggles the remaining LFO.
    Clear the last slot. Close the menu and press M4 both on and off the LFO
