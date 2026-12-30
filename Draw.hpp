@@ -233,13 +233,19 @@ inline void cross(const LfoCanvas& c, u32 x, u32 y, u8 level)
         }
     }
 }
-/// The off caption and empty-slot X share one frame and the same background gain.
-inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
+enum class Badge { Off, Empty, Blocked };
+
+/// A blocked gesture lights only the frame. Keep the X and its backdrop steady.
+inline void popup(const LfoCanvas& c, u32 x, u32 y, Badge badge = Badge::Off)
 {
+    constexpr u32 frameInk = 125; // Stroke level in tools/popup.swift.
     for (const auto& s : kPopupFrame) {
-        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
+        const u8 ink = badge == Badge::Blocked
+                           ? u8((s.alpha * kOffWhite + frameInk / 2) / frameInk)
+                           : s.alpha;
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, ink);
     }
-    if (empty) {
+    if (badge != Badge::Off) {
         cross(c, x + 30, y + 20, kOffWhite);
         return;
     }
@@ -349,7 +355,8 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         }
         scrollbar(paper, left + 108, rows, window);
         if (box) {
-            popup(c, boxLeft(i), kBoxTop, empty);
+            const auto badge = !empty ? Badge::Off : (bank.feedback & bit) ? Badge::Blocked : Badge::Empty;
+            popup(c, boxLeft(i), kBoxTop, badge);
         }
     }
 }

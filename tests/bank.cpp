@@ -241,15 +241,18 @@ int main()
             bank.shift = shift;
             bank.feedback = 1u << i;
             draw(bank, canvas);
-            CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
+            CHECK(image[90][x + 60] == 205 && image[130][x + 60] == 205);
+            CHECK(image[110][x + 30] == 205 && image[110][x + 90] == 205);
+            CHECK(image[90][(i + 1) % 4 * 120 + 60] == 125);
             CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
             CHECK(matchesCircle(93 + x, emptyDots[i], titleY) && headingPeak(7 + x, titleY) == 68);
             CHECK(dimmedRow(i, listTop, dim[i]));
+            bank.feedback = 0;
+            draw(bank, canvas);
+            CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
+            CHECK(image[110][x + 60] == 205);
         }
-        bank.feedback = 0;
         bank.shift = false;
-        draw(bank, canvas);
-        CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {

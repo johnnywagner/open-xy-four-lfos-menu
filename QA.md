@@ -38,8 +38,12 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    with Shift held. A centered boxed X should appear as soon as the dash is
    selected and stay there after several seconds, including when reopening
    the bank. Try another turn left, Shift-turn either direction and click
-   with and without Shift. The X should stay steady and the slot empty.
-   Turn right without Shift. The X should clear and the first type start on.
+   with and without Shift. Only the outline around that X should brighten
+   for 440 ms after the last blocked input. The X stays steady and the slot
+   stays empty. Try two columns in succession to check independent timing.
+   Turn right without Shift during the flash. The X should clear immediately
+   and the first type start on. Turn back to the dash and check that the
+   X returns with its normal gray outline.
 4. Use slots 1 and 3, then 2 and 4. Hold a note and press M4 repeatedly,
    then try a chord. Check that M4 cycles and wraps once per press, without
    changing power or interrupting notes. Release M4 and the notes in both

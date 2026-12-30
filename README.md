@@ -20,8 +20,9 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   slot and clears its controls. Sequencer locks stay with the slot number.
 - **Click** a knob to open its LFO's M4 editor. A bypassed LFO
   stays off when you open it.
-  An empty column shows a permanent boxed **X**. Turn right without Shift
-  to assign the first type and remove the X.
+  An empty column shows a permanent boxed **X**. Its outline briefly
+  brightens if you try to open or toggle it, or turn left past the dash.
+  Turn right without Shift to assign the first type and remove the X.
   Press **M4** to leave the menu. If the current slot was removed, this
   opens the next assigned slot, if any.
 - Press **M4** to enter the editor. With zero or one assigned LFO, stock
