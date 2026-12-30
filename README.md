@@ -52,10 +52,9 @@ loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 The four columns follow the [projects folder](https://teenage.engineering/guides/op-xy/project#project-folder)
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
 cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
-visible under its numbered heading. For active LFOs, encoder 1 uses a thin
-white outline and encoders 2, 3 and 4 use medium gray, light gray and white
-fills. All bypassed and empty columns use the same white outline as
-encoder 1 and dim their headings and list text.
+visible under its numbered heading. Encoder 1 uses a thin white outline.
+Encoders 2, 3 and 4 use medium gray, light gray and white fills. Bypassed
+and empty columns dim the heading, choices and highlight together.
 
 A filled circle means on. A hollow circle means off. Empty columns have
 no circle. The circles stay gray until Shift is held, then light up white.

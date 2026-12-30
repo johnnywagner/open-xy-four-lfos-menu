@@ -14,14 +14,13 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    the limits at each end and one step per turn. Listen for the correct type.
 3. Edit a nonzero amount and rate. Shift-click the knob twice. Verify that the
    heading and list dim together, only this modulation stops, and it resumes unchanged.
-   Check that the selected row uses encoder 1’s white outline while off.
-   The dim caption should remain legible on black. Turn the LFO on and
-   confirm its original highlight returns. Hold Shift without moving a
-   knob. Filled (on) and hollow (off) circles should brighten from gray
-   to white in place. Release Shift and check that both dim again.
+   Check that the selection dims without changing its outline or fill.
+   Turn the LFO on and confirm its original brightness returns.
+   Hold Shift without moving a knob. Filled (on) and hollow (off) circles
+   should brighten from gray to white in place. Release Shift and check that both dim again.
    Shift-turn left twice to switch off and right twice to resume.
    Confirm the type and settings stay put and that empty slots ignore Shift.
-   Select the dash. Check the white outline, no circle even with Shift
+   Select the dash. Check the dimmed encoder highlight, no circle with Shift
    held, and that the slot no longer cycles.
 4. Use slots 1 and 3, then 2 and 4. Check the wrap, the white number box just
    above M4 and no left-edge dots. Switch slot 3 off and confirm M4 still

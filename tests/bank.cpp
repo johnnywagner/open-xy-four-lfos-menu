@@ -44,19 +44,16 @@ bool matchesCircle(u32 left, bool on, u8 ink)
     return true;
 }
 
-// Every dimmed row uses the same thin white outline and dim label.
-bool dimmedRow(u32 left, u32 top)
+// Each column keeps its encoder's selection style at half brightness.
+bool dimmedRow(u32 slot, u32 top)
 {
-    if (image[top + 10][left] != 205 || image[top + 10][left + 104] != 205 ||
-        image[top][left + 25] != 205 || image[top + 19][left + 25] != 205) return false;
-    u8 peak = 0;
-    for (u32 y = top + 2; y < top + 18; ++y) {
-        for (u32 x = left + 2; x < left + 103; ++x) {
-            if (image[y][x] > peak) peak = image[y][x];
-        }
-        if (image[y][left + 100]) return false;
-    }
-    return peak > 0 && peak <= 99;
+    constexpr u8 dim[] = {103, 38, 75, 103};
+    const u32 left = 7 + slot * 120;
+    return image[top + 10][left] == dim[slot] &&
+           image[top + 10][left + 104] == dim[slot] &&
+           image[top][left + 25] == dim[slot] &&
+           image[top + 19][left + 25] == dim[slot] &&
+           image[top + 10][left + 100] == (slot ? dim[slot] : 0);
 }
 
 u8 headingPeak(u32 left)
@@ -167,7 +164,7 @@ int main()
     }
     constexpr u8 bright[] = {205, 75, 150, 205};
     for (u32 i = 0; i < 4; ++i) {
-        CHECK(dimmedRow(7 + i * 120, 50));
+        CHECK(dimmedRow(i, 50));
         CHECK(headingPeak(7 + i * 120) == 103);
         for (u32 y = 21; y < 35; ++y) {
             for (u32 x = 79; x < 107; ++x) {
@@ -230,13 +227,13 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
-                CHECK(dimmedRow(x, y));
+                CHECK(dimmedRow(i, y));
                 CHECK(matchesCircle(left, false, 104));
                 bank.shift = true;
                 draw(bank, canvas);
                 CHECK(matchesCircle(left, false, 255));
                 bank.shift = false;
-                CHECK(dimmedRow(x, y));
+                CHECK(dimmedRow(i, y));
                 CHECK(rowFor(bank, i) == r + 1);
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);

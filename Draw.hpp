@@ -50,7 +50,7 @@ inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level)
     }
 }
 
-/// @brief Outline a dimmed selection or the dark encoder's active row.
+/// @brief Outline the dark encoder's selection with the stock one-pixel stroke.
 inline void outline(const LfoCanvas& c, u32 x, u32 y, u8 level)
 {
     cursor(c, x, y, 105, level);
@@ -123,6 +123,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const u32 left = 7 + i * 120;
         const bool on = bank.enabled & (1u << i);
         const u8 text = on ? 198 : 99;
+        const u8 highlight = on ? kShade[i] : (kShade[i] + 1) / 2;
         label(c, left + 5, 20, kTitles + i, on ? 205 : 103, 0);
         if (bank.assigned & (1u << i)) {
             powerIndicator(c, left + 86, on, bank.shift);
@@ -134,12 +135,13 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             const u32 labelTop = y + (row ? 2 : 0);
             if (selected != row) {
                 label(c, left + 5, labelTop, caption, text, 0);
-            } else if (!on || !i) {
-                outline(c, left, y, kShade[0]);
-                label(c, left + 5, labelTop, caption, on ? kShade[0] : text, 0);
+            } else if (!i) {
+                outline(c, left, y, highlight);
+                label(c, left + 5, labelTop, caption, highlight, 0);
             } else {
-                cursor(c, left, y, 105, kShade[i]);
-                label(c, left + 5, labelTop, caption, i == 1 ? 205 : 20, kShade[i]);
+                cursor(c, left, y, 105, highlight);
+                const u8 ink = i == 1 ? (on ? 205 : 103) : (on ? 20 : 10);
+                label(c, left + 5, labelTop, caption, ink, highlight);
             }
         }
     }
