@@ -298,11 +298,19 @@ inline void cross(const LfoCanvas& c, u32 x, u32 y, u8 level)
         }
     }
 }
-enum class Badge { Off, Empty, Blocked };
+enum class Badge { Off, On, Empty, Blocked };
 
 /// A blocked gesture lights only the frame. Keep the X and its backdrop steady.
 inline void popup(const LfoCanvas& c, u32 x, u32 y, Badge badge = Badge::Off)
 {
+    if (badge == Badge::On) {
+        // One fill for the middle. The generated runs add the rounded ends and dark caption.
+        c.fill(c.context, x + 4, y, 53, 41, kOffWhite);
+        for (const auto& s : kOnBadge) {
+            c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
+        }
+        return;
+    }
     constexpr u32 frameInk = 125; // Stroke level in tools/popup.swift.
     // Each straight edge between the corners is one solid horizontal line.
     const u8 edge = badge == Badge::Blocked ? kOffWhite : frameInk;
@@ -400,15 +408,15 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const u32 left = 7 + i * 120, bit = 1u << i, row = rowFor(bank, i);
         const bool on = row && (bank.enabled & bit);
         const bool empty = !row;
-        const u32 opacity = offOpacity(bank, i, row && !on);
+        const u32 off = offOpacity(bank, i, row && !on);
+        const u32 opacity = empty || bank.shift ? 100u : off;
         // Never chase through a power change, a cleared slot or the Aux selector.
-        if (bank.shift || empty || opacity || bank.aux) {
+        if (opacity || bank.aux) {
             cursors[i] = {};
         }
         const u32 selected = cursors[i].advance(row);
-        const bool box = empty || opacity == 100;
         Tone tone{c, menuGain(bank.shift, selected != 0, on),
-                  empty || opacity ? boxLeft(i) : 0u, empty ? 100u : opacity};
+                  opacity ? boxLeft(i) : 0u, opacity};
         const LfoCanvas shaded{&tone, Tone::write};
         const auto& paper = tone.gain == 100 ? c : shaded;
         if (opacity && opacity < 100) {
@@ -440,9 +448,10 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
             }
         }
         scrollbar(paper, left + 108, rows, window);
-        if (box) {
-            const auto badge = !empty ? Badge::Off : (bank.feedback & bit) ? Badge::Blocked : Badge::Empty;
-            popup(c, boxLeft(i), kBoxTop, badge);
+        if (opacity == 100) {
+            const auto power = on ? Badge::On : Badge::Off;
+            const auto missing = (bank.feedback & bit) ? Badge::Blocked : Badge::Empty;
+            popup(c, boxLeft(i), kBoxTop, empty ? missing : power);
         }
     }
 }

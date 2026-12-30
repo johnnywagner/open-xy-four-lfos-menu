@@ -7,7 +7,8 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 ## Controls
 
 - Press **Shift + M4** on an instrument or shared Aux page to open the bank.
-  Release Shift to browse. The menu stays open.
+  While you hold Shift, a filled **on** or outlined **off** shows each
+  assigned LFO's state. Release Shift to browse. The menu stays open.
 - Turn a knob to choose the type in its column. Each detent moves one row,
   even when the device reports several detents together. The list stops
   at either end. A fast turn selects the destination immediately. The
@@ -86,9 +87,12 @@ An assigned LFO that's switched off shows a boxed **off** over the dimmed
 list. Turn its knob to see the list while choosing another type. The box
 stays hidden for 200 ms after the last turn, then fades in over 300 ms.
 If the display falls behind, the fade takes at least six draws to finish.
-Each knob has its own timer. Holding Shift restores the box immediately.
-Holding Shift dims all four lists and their highlights equally. Assigned
-headings brighten and empty headings stay dim.
+Each knob has its own timer. Holding Shift restores the **off** box
+immediately and shows an inverted **on** box over each active LFO.
+Both use the same centered 61 × 41 pixel frame. All four lists and their
+highlights dim equally. Assigned headings brighten and empty headings
+stay dim. Release Shift to clear the **on** boxes. The **off** and **X**
+boxes stay in place.
 
 The OP-XY renders the small **lfo** heading as a stock parameter label
 aligned with the left edge of the number box. It stays gray when you

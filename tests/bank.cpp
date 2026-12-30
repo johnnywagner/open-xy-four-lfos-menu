@@ -56,7 +56,7 @@ bool matchesCircle(u32 left, u8 ink, u32 titleY)
     return true;
 }
 
-// Sample outside the centered overlay so the same check works with either badge.
+// Sample outside the centered overlay so the same check works with every badge.
 bool dimmedRow(u32 slot, u32 top, u8 dim)
 {
     const u32 left = 7 + slot * 120;
@@ -94,6 +94,30 @@ int main()
             }
             bank.assigned = pool;
             bank.enabled = mask;
+            // Shift shows the power state in each column. Release removes only the on badges.
+            for (u32 aux = 0; aux < 2; ++aux) {
+                auto menu = bank;
+                menu.menu = true;
+                menu.aux = aux;
+                for (i32 held = 1; held >= 0; --held) {
+                    menu.shift = held;
+                    draw(menu, canvas);
+                    for (u32 i = 0; i < 4; ++i) {
+                        const u32 bit = 1u << i, center = 120 * i + 60;
+                        if (!(pool & bit)) {
+                            CHECK(image[90][center] == 125 && image[110][center] == 205); // X
+                        } else if (!(mask & bit)) {
+                            CHECK(image[90][center] == 125 && image[110][center - 16] == 205); // off
+                        } else if (held) {
+                            CHECK(image[90][center] == 205 && image[130][center] == 205);
+                            CHECK(image[110][center - 14] == 20 && image[110][center + 4] == 20);
+                            CHECK(image[110][center] == 205);
+                        } else {
+                            CHECK(image[90][center] < 205 && image[130][center] < 205);
+                        }
+                    }
+                }
+            }
             const bool many = pool && (pool & (pool - 1));
             for (u32 front = 0; front < 4; ++front) {
                 bank.selected = front;
@@ -385,8 +409,10 @@ int main()
                 draw(bank, canvas);
                 CHECK(matchesCircle(left, dots[i], headingY) && headingPeak(x, headingY) == 205);
                 CHECK(dimmedRow(i, y, dim[i]));
+                CHECK(image[90][i * 120 + 60] == 205 && image[110][i * 120 + 46] == 20);
                 CHECK(image[headingY + 8][(i + 1) % 4 * 120 + 94] == emptyDots[(i + 1) % 4]);
                 bank.shift = false;
+                draw(bank, canvas);
                 if (bank.aux) {
                     for (u32 j = 90; j < 222; ++j) {
                         for (u32 k = x; k < x + 105; ++k) {

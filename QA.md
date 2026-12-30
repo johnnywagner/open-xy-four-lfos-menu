@@ -40,8 +40,14 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    for intermediate shades even while playing a busy project. Turn again
    during the fade and check it clears immediately. Try two knobs at once
    and check that each box returns independently.
-   Hold Shift. The boxes should return immediately, the lists and selections
-   should dim equally and all assigned headings should be bright.
+   With a mix of active, switched-off and empty slots, hold Shift. Each
+   active slot should show dark **on** text on a filled off-white box.
+   Each switched-off slot should immediately show the outlined **off** box.
+   Check the boxes line up and share the same size, corners and baseline.
+   The lists and selections should dim equally and all assigned headings
+   should be bright. While holding Shift, turn left and right or click a
+   knob. Only its badge should change. Release Shift and check that only
+   the **on** boxes disappear. Repeat on an Aux track.
    Select the dash and check the entire column, including the dot, stays dim
    with Shift held. A centered boxed X should appear as soon as the dash is
    selected and stay there after several seconds, including when reopening
