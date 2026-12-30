@@ -26,6 +26,26 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 }
 constexpr LfoCanvas canvas{nullptr, fill};
 
+// Check the solid tab, inset, track and one pixel of clear space around the switch.
+bool matchesSwitch(u32 left, u32 tabLeft, u8 track, u8 tab)
+{
+    for (u32 y = 20; y <= 35; ++y) {
+        for (u32 x = left - 1; x <= left + 28; ++x) {
+            const bool inside = x >= left && x < left + 28 && y >= 21 && y < 35;
+            const bool onTab = x >= tabLeft && x < tabLeft + 10 && y >= 23 && y < 33;
+            u8 expected = inside ? track : 0;
+            if (onTab) {
+                const bool corner = (x == tabLeft || x == tabLeft + 9) && (y == 23 || y == 32);
+                expected = corner ? (3 * tab + 5 * track) / 8 : tab;
+            } else if ((x == left || x == left + 27) && (y == 21 || y == 34)) {
+                expected = 3 * track / 8;
+            }
+            if (image[y][x] != expected) return false;
+        }
+    }
+    return true;
+}
+
 u8 headingPeak(u32 left)
 {
     u8 peak = 0;
@@ -181,16 +201,11 @@ int main()
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x) == 205);
-                // The on tab is on the right with a vertical cutout.
                 const u32 left = x + 72;
-                CHECK(image[28][left] == 96 && image[28][left + 7] == 0);
-                CHECK(image[28][left + 17] == 180 && image[28][left + 20] == 0);
-                CHECK(image[28][left + 27] == 180 && image[28][left + 28] == 0);
+                CHECK(matchesSwitch(left, left + 16, 75, 205));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(image[28][left] == 215 && image[28][left + 7] == 0);
-                CHECK(image[28][left + 17] == 255 && image[28][left + 20] == 0);
-                CHECK(image[20][left + 17] == 0 && image[35][left + 17] == 0);
+                CHECK(matchesSwitch(left, left + 16, 220, 20));
                 CHECK(image[28][(i + 1) % 4 * 120 + 79] == 0);
                 bank.shift = false;
                 if (bank.aux) {
@@ -203,13 +218,10 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
-                // The off tab moves left and carries a hollow ring.
-                CHECK(image[28][left + 7] == 104 && image[28][left + 20] == 0);
-                CHECK(image[26][left + 4] == 0 && image[28][left + 27] == 64);
+                CHECK(matchesSwitch(left, left + 2, 50, 125));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(image[28][left + 7] == 255 && image[28][left + 20] == 0);
-                CHECK(image[26][left + 4] == 0 && image[28][left + 27] == 215);
+                CHECK(matchesSwitch(left, left + 2, 220, 20));
                 bank.shift = false;
                 CHECK(image[y + 10][x] == dim[i]);
                 CHECK(image[y + 10][x + 104] == dim[i]);

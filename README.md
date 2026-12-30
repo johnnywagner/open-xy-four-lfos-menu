@@ -55,8 +55,8 @@ cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
 visible under its numbered heading. Encoder 1 uses a thin white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and white fills. Bypassed
 and empty columns dim the heading, choices and highlight together.
-A switch beside each heading moves right for on and left for off. Hold
-Shift to light the switches. Empty columns have no switch.
+The square tab sits on the right when on and the left when off. Hold
+Shift to light the track behind each tab. Empty columns have no switch.
 
 The display callback draws the fixed captions in `Labels.hpp`. It needs no
 additional display content. To change the labels, edit `tools/labels.swift`
