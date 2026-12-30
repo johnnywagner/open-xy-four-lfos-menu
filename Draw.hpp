@@ -14,8 +14,7 @@ constexpr u32 kTypeCount = sizeof(kTypes) / sizeof(*kTypes); ///< Instrument cho
 constexpr u32 kAux = 1 + kTypeCount;  ///< Aux caption after the dash and instrument types.
 constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, top to bottom.
 constexpr u32 kTitles = kNumbers + 4; ///< Left-aligned column headings.
-constexpr u32 kPageHeading = kTitles + 4; ///< Centered 10 px "lfo" above the page numbers.
-static_assert(sizeof(kStarts) / sizeof(*kStarts) == kPageHeading + 2, "caption count");
+static_assert(sizeof(kStarts) / sizeof(*kStarts) == kTitles + 4 + 1, "caption count");
 
 /// The generator stores ink from left to right, without trailing whitespace.
 constexpr u32 captionWidth(u32 id)
@@ -468,8 +467,8 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     // Mirror the original Four LFOs centers across the display, with the same 30 px pitch.
     constexpr u32 x = 450 - kNumberSize / 2;
     static_assert(kNumberSize < 30, "leave a gap between adjacent page numbers");
-    // Align the heading's 15 px baseline with the stock parameter labels at y=45.
-    label(c, x, 30, kPageHeading, 100, 0);
+    // Let stock typeset the label at the box's left edge on the parameter baseline.
+    lfoParameterCaption(bank, c, x, 45, "lfo");
     for (u32 i = 0; i < 4; ++i) {
         const u32 y = 66 + i * 30 - kNumberSize / 2;
         const u32 bit = 1u << i;

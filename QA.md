@@ -56,8 +56,10 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    then try a chord. Check that M4 cycles and wraps once per press, without
    changing power or interrupting notes. Release M4 and the notes in both
    orders. Try Shift + M4 while holding notes. Check the numbers run from
-   1 to 4 down the right margin. Check that the gray “lfo” is centered
-   above 1 and matches the size and baseline of “speed” and “amount”.
+   1 to 4 down the right margin. Check that “lfo” starts at the left
+   edge of the number box and shares the baseline, size, spacing and
+   weight of “speed” and “amount”. Compare the gray on Duck with its own
+   “amount” label. Check the first visit and the return from another page.
    Compare the box and active numbers to the stock LFO graphics.
    They should share the same off-white with no brighter fringe around the
    dark digit. Check for stray dots on the left. Switch slot 3 off and confirm M4 still

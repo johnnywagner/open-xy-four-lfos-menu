@@ -1,4 +1,4 @@
-// Render the menu captions and the right-hand M4 page indicator.
+// Render the menu captions and the right-hand M4 page numbers.
 // Run on macOS with a local copy of the display typeface. See README.md.
 import Foundation
 import CoreText
@@ -27,30 +27,26 @@ precondition(types.allSatisfy { !$0.type.isEmpty && !$0.type.contains(where: { $
 let font = CTFontCreateWithGraphicsFont(face, 20, nil, nil)
 let numberSize = 26
 let numberFont = CTFontCreateWithGraphicsFont(face, CGFloat(numberSize), nil, nil)
-let parameterFont = CTFontCreateWithGraphicsFont(face, 10, nil, nil)
 let choices = ["-"] + types.map { $0.type } + ["aux"]
 let numbers = ["1", "2", "3", "4"]
-let captions = choices + numbers + ["lfo 1", "lfo 2", "lfo 3", "lfo 4", "lfo"]
+let captions = choices + numbers + ["lfo 1", "lfo 2", "lfo 3", "lfo 4"]
 var maxX = 0
 var index = [0]
 var spans = [String]()
 for (i, text) in captions.enumerated() {
     let digit = (choices.count..<(choices.count + numbers.count)).contains(i)
-    let heading = i == captions.count - 1
-    let centered = digit || heading
     let height = digit ? numberSize : 20
-    let labelFont = heading ? parameterFont : (digit ? numberFont : font)
     let attributes: [NSAttributedString.Key: Any] = [
-        .init(kCTFontAttributeName as String): labelFont,
+        .init(kCTFontAttributeName as String): digit ? numberFont : font,
         .init(kCTForegroundColorFromContextAttributeName as String): true
     ]
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
     let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
     let instrument = (1...types.count).contains(i)
-    precondition(advance < 65530 && (instrument || advance < (centered ? Double(numberSize) : 96)))
+    precondition(advance < 65530 && (instrument || advance < (digit ? Double(numberSize) : 96)))
     let width = instrument ? max(96, Int(ceil(advance)) + 4) : 96
-    let cell = centered ? numberSize : width
-    let left = centered ? (Double(numberSize) - advance) / 2 : 0.0
+    let cell = digit ? numberSize : width
+    let left = digit ? (Double(numberSize) - advance) / 2 : 0.0
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                             bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
                             bitmapInfo: CGImageAlphaInfo.none.rawValue)!
@@ -60,7 +56,7 @@ for (i, text) in captions.enumerated() {
     context.setShouldAntialias(true)
     context.setShouldSubpixelPositionFonts(true)
     context.setFillColor(gray: 1, alpha: 1)
-    // Browser captions and the M4 heading use a baseline 15 pixels down.
+    // Stock browser baseline is 15 pixels down. Center the digits optically.
     context.textPosition = CGPoint(x: left, y: digit ? 4 : 5)
     CTLineDraw(line, context)
     let pixels = context.data!.assumingMemoryBound(to: UInt8.self)

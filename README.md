@@ -53,7 +53,7 @@ that combination as empty.
 ## Development
 
 Use the matching Open-XY SDK with the experimental `lfoPage` interface
-and the `lfoFeedbackLevel` helper. From the SDK checkout
+and the `lfoFeedbackLevel` and `lfoParameterCaption` helpers. From the SDK checkout
 with this repository next to it, run
 
 ```sh
@@ -90,11 +90,15 @@ Each knob has its own timer. Holding Shift restores the box immediately.
 Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.
 
-The display callback draws captions and overlays from `Labels.hpp` and
-`Popup.hpp`. The label generator reads the instrument IDs and captions
+The OP-XY renders the small **lfo** heading as a stock parameter label
+aligned with the left edge of the number box. The first time each gray
+is needed, the heading appears after the GUI prepares it. Older loader
+bases without native caption support omit this heading.
+The menu captions, numbers and overlays use `Labels.hpp` and `Popup.hpp`.
+The label generator reads the instrument IDs and captions
 together from the SDK factory catalog's `lfo_types` array. When a new SDK
 adds types, regenerate the header and rebuild. Ordinary builds use the
-checked-in headers and need neither the font nor the catalog at runtime.
+checked-in headers. Only the native heading uses the device's own font at runtime.
 Keep the font outside the repository.
 
 On macOS, set `SDK` to the matching SDK checkout and use a local copy of
