@@ -10,10 +10,12 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   Release Shift to browse. The menu stays open.
 - Turn a knob to choose the type in its column. Each detent moves one row,
   even when the device reports several detents together. The list stops
-  at either end. Assigning an empty slot turns
-  it on. Changing an assigned type resets its controls and keeps its on/off
-  state. Instruments offer Tremolo, Value, Random, Element and Duck. Aux
-  tracks use their own stock oscillator and routing.
+  at either end. A fast turn selects the destination immediately. The
+  highlight can take up to two more screen refreshes to catch up.
+  Assigning an empty slot turns it on. Changing an assigned type resets
+  its controls and keeps its on/off state. Instruments offer Tremolo,
+  Value, Random, Element and Duck. Aux tracks use their own stock
+  oscillator and routing.
 - **Shift + click** a knob to switch its LFO off or on. The bank stays open and
   keeps the LFO's settings. You can also hold Shift and turn left for off
   or right for on.

@@ -460,6 +460,32 @@ int main()
     bank.shift = true;
     draw(bank, canvas);
     CHECK(image[90][60] == 125);
+    // Between two draws, three detents on knob one and a single step on
+    // knob two. Editing and opening use the destination throughout.
+    if constexpr (kTypeCount >= 4) {
+        bank = {0, 15, 15, {}, false, false, true, false};
+        draw(bank, canvas);
+        bank.menu = true;
+        draw(bank, canvas);
+        const auto y = [&](u32 row) { return listWindow(rowCount(bank), row).rowY(row) + 10; };
+        bank.type[0] = kTypes[3];
+        bank.type[1] = kTypes[1];
+        draw(bank, canvas);
+        CHECK(image[y(2)][7] == 205 && image[y(4)][7] == 0);
+        CHECK(image[y(2)][127] == bright[1]);
+        const auto open = control(bank, {0, 0, false});
+        CHECK(open.action == A::Show && open.slot == 0 && rowFor(bank, 0) == 4);
+        draw(bank, canvas);
+        CHECK(image[y(3)][7] == 205 && image[y(2)][127] == bright[1]);
+        draw(bank, canvas);
+        CHECK(image[y(4)][7] == 205);
+        bank.type[0] = kTypes[0];
+        draw(bank, canvas);
+        CHECK(image[y(3)][7] == 205);
+        bank.shift = true;
+        draw(bank, canvas);
+        CHECK(image[y(1)][7] == dim[0]);
+    }
     CHECK(!outside && !tooBright);
     return 0;
 }

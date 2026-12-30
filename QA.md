@@ -21,8 +21,12 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one row per detent. Compare a quick three-click
    turn from Tremolo to Element with three slow clicks, then reverse it.
-   Repeat with the slot off and while holding a chord. Check that the screen
-   settles on the correct row with no delayed steps or stale highlights.
+   Watch the highlight pass Value and Random. Compare quick turns with
+   Shift + M3. Reverse mid-turn and try two knobs at once. Click during
+   a quick turn to check that the editor opens the destination type.
+   Repeat with the slot off and while holding a chord. Check that the
+   highlight catches up within two more redraws. Hold Shift to snap to
+   the current type immediately.
    A longer sweep should stop at Duck or the dash. Listen for the correct type.
 3. Set a nonzero amount and rate. In the bank, Shift-click the knob.
    The bank should stay open with a centered boxed **off** over the dimmed

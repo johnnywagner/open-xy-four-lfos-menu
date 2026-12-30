@@ -12,6 +12,28 @@ constexpr u32 kDisplayHeight = 222; ///< Height of the M4 canvas in pixels.
 constexpr u32 kRowHeight = 20;      ///< Vertical pitch in display pixels.
 constexpr u32 kLabelWidth = 95;     ///< Five pixels of padding inside each 105 px cursor.
 
+/// Display-only selection. A burst can cross several rows between refreshes.
+/// Keep only the newest destination, at most two refreshes from the cursor.
+struct CursorMotion {
+    u32 shown = 0;
+    u32 target = 0;
+
+    /// @return A visible row. Single steps, reversals and the dash take effect immediately.
+    u32 advance(u32 row)
+    {
+        const bool reversed = (shown < target && row < target) || (shown > target && row > target);
+        target = row;
+        if (!shown || !row || reversed) {
+            shown = row;
+        } else if (row > shown) {
+            shown = row - shown > 3 ? row - 2 : shown + 1;
+        } else if (row < shown) {
+            shown = shown - row > 3 ? row + 2 : shown - 1;
+        }
+        return shown;
+    }
+};
+
 /// Display-only motion for a selected name that doesn't fit. Hold both ends
 /// for 32 display frames and move one pixel per frame between them.
 struct LabelScroll {

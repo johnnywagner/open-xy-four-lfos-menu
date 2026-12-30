@@ -27,6 +27,19 @@ void fill(void* context, u32 x, u32 y, u32 width, u32 height, u8)
 
 int main()
 {
+    CursorMotion cursor{};
+    CHECK(cursor.advance(1) == 1);
+    CHECK(cursor.advance(2) == 2);
+    CHECK(cursor.advance(5) == 3 && cursor.target == 5);
+    CHECK(cursor.advance(5) == 4 && cursor.advance(5) == 5);
+    CHECK(cursor.advance(2) == 4);
+    CHECK(cursor.advance(5) == 5); // Reverse during a burst.
+    CHECK(cursor.advance(3) == 4 && cursor.advance(3) == 3);
+    CHECK(cursor.advance(10) == 8 && cursor.advance(10) == 9 && cursor.advance(10) == 10);
+    CHECK(cursor.advance(1) == 3 && cursor.advance(1) == 2);
+    CHECK(cursor.advance(0) == 0 && cursor.advance(5) == 5);
+    cursor = {};
+    CHECK(cursor.advance(2) == 2);
     LabelScroll name{};
     for (u32 frame = 0; frame < 100; ++frame) {
         CHECK(name.offset(1, kLabelWidth, false) == 0);

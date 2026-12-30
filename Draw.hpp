@@ -367,6 +367,8 @@ constexpr u32 menuGain(bool shift, bool assigned, bool active)
 }
 /// Display task only. Track how much of the list is revealed in each column.
 inline u8 revealed[4]{};
+/// Independent cursor positions, never read by the control callback.
+inline CursorMotion cursors[4]{};
 
 /// @return Opacity of the off box in percent. Never skip straight from a
 /// revealed list to a solid box if the controller ran ahead of the display.
@@ -395,10 +397,15 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
     // Keep the original header gap when the ninth row needs the two-pixel bottom inset.
     const u32 titleY = rows >= kVisibleRows ? 18 : 20;
     for (u32 i = 0; i < 4; ++i) {
-        const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
-        const bool on = selected && (bank.enabled & bit);
-        const bool empty = !selected;
-        const u32 opacity = offOpacity(bank, i, selected && !on);
+        const u32 left = 7 + i * 120, bit = 1u << i, row = rowFor(bank, i);
+        const bool on = row && (bank.enabled & bit);
+        const bool empty = !row;
+        const u32 opacity = offOpacity(bank, i, row && !on);
+        // Never chase through a power change, a cleared slot or the Aux selector.
+        if (bank.shift || empty || opacity || bank.aux) {
+            cursors[i] = {};
+        }
+        const u32 selected = cursors[i].advance(row);
         const bool box = empty || opacity == 100;
         Tone tone{c, menuGain(bank.shift, selected != 0, on),
                   empty || opacity ? boxLeft(i) : 0u, empty ? 100u : opacity};
@@ -449,6 +456,7 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     }
     for (u32 i = 0; i < 4; ++i) {
         revealed[i] = 0;
+        cursors[i] = {};
         if constexpr (kScrolling) {
             motion(i) = {};
         }
