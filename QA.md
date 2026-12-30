@@ -60,9 +60,14 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    edge of the number box and shares the baseline, size, spacing and
    weight of “speed” and “amount”. Let the controls settle and compare
    the gray with “vol” on Tremolo and “amount” on Value and Duck. The
-   “o” and “l” in “vol” should match those in “lfo”. Turn a knob and
-   check that only its own caption brightens. Check the first visit and
-   the return from another page.
+   “o” and “l” in “vol” should match those in “lfo”. With two or more
+   assignments, enter M4 and cycle. Each M4 press should light “lfo”
+   in the same off-white as the number box for one second, then fade
+   back to the resting gray over half a second. Press again mid-fade
+   to check it lights up immediately. Turn a knob after it settles and
+   check that only its own caption brightens. Opening a slot with a
+   knob or leaving the menu with Shift held should leave “lfo” at rest.
+   Try an Aux track and check a track change clears the highlight.
    Tap Bar and release it on M4 with two or more slots assigned.
    The heading and numbers should stay hidden until Bar disappears
    and return together on the first M4 frame. Try a long hold and
