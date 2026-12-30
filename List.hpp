@@ -15,10 +15,10 @@ struct ListWindow {
     u32 first; ///< Index of the first item drawn.
     u32 count; ///< Number of items drawn.
 
-    /// @return A full list ends at the bottom edge. Short lists keep the stock inset.
+    /// @return Row position with two pixels below a full list, or the stock inset for short lists.
     constexpr u32 rowY(u32 line) const
     {
-        const u32 top = count == kVisibleRows ? kDisplayHeight - count * kRowHeight : 50;
+        const u32 top = count == kVisibleRows ? kDisplayHeight - 2 - count * kRowHeight : 50;
         return top + line * kRowHeight;
     }
 };

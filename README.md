@@ -55,8 +55,8 @@ The four columns follow the [projects folder](https://teenage.engineering/guides
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
 cursor leaves a 15-pixel gutter between encoder columns. Each column shows
 up to nine choices, including the dash. Longer lists scroll independently.
-The ninth row and the narrow scrollbar in the gutter reach the bottom edge
-of the screen. The current instrument and Aux lists fit without scrolling.
+The ninth row and scrollbar end two pixels above the bottom edge.
+The current instrument and Aux lists fit without scrolling.
 Encoder 1 uses a thin white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty

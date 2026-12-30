@@ -225,14 +225,19 @@ int main()
                 const u32 x = 7 + i * 120;
                 const auto view = listWindow(rows, r + 1);
                 const u32 y = view.rowY(r + 1 - view.first);
-                CHECK(image[60][x + 108] == 0 || rows > kVisibleRows);
-                if (rows >= kVisibleRows && r + 2 == rows) CHECK(y + 20 == 222);
-                if (rows > kVisibleRows && r + 2 == rows) CHECK(image[221][x + 108] == 205);
+                CHECK(image[view.rowY(0) + 10][x + 108] == 0 || rows > kVisibleRows);
+                if (rows >= kVisibleRows && r + 2 == rows) {
+                    CHECK(y + 20 == 220);
+                    if (rows > kVisibleRows) CHECK(image[219][x + 108] == 205);
+                    for (u32 col = x; col < x + 110; ++col) {
+                        CHECK(!image[220][col] && !image[221][col]);
+                    }
+                }
                 CHECK(image[y + 10][x] == bright[i] && image[y + 10][x + 104] == bright[i]);
                 CHECK(image[y][x] > 0 && image[y][x] < bright[i]);
-                CHECK(!image[y - 1][x] && (y + 20 == 222 || !image[y + 20][x]));
+                CHECK(!image[y - 1][x] && !image[y + 20][x]);
                 CHECK(!image[y + 10][x - 1] && !image[y + 10][x + 105]);
-                CHECK(!image[60][x]);
+                CHECK(!image[view.rowY(0) + 10][x]);
                 CHECK(image[y + 10][x + 95] == (i ? bright[i] : 0));
                 CHECK(image[y][x + 25] == bright[i]);
                 CHECK(image[y + 19][x + 25] == bright[i]);
