@@ -277,8 +277,8 @@ int main()
             bank.shift = shift;
             bank.feedback = 1u << i;
             draw(bank, canvas);
-            // Even if a pending warning reaches the display after release, keep the frame gray.
-            const u8 edge = shift ? 205 : 125;
+            // A rejected click lights the same outline with or without Shift.
+            constexpr u8 edge = 205;
             CHECK(image[90][x + 60] == edge && image[130][x + 60] == edge);
             CHECK(image[110][x + 30] == edge && image[110][x + 90] == edge);
             CHECK(image[90][(i + 1) % 4 * 120 + 60] == 125);
@@ -550,6 +550,7 @@ int main()
     CHECK(opens(2));
     CHECK(control(bank, {2, -8, false}).action == A::Clear);
     bank.assigned &= ~4u;
+    CHECK(control(bank, {2, 0, false}).action == A::Stay && opens(1));
     CHECK(control(bank, {2, 0, true}).action == A::Stay && opens(1));
     CHECK(control(bank, {2, -1, false}).action == A::Stay && opens(1));
     const auto explicitClick = control(bank, {3, 0, false});

@@ -51,9 +51,12 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Select the dash and check the entire column, including the dot, stays dim
    with Shift held. A centered boxed X should appear as soon as the dash is
    selected and stay there after several seconds, including when reopening
-   the menu. Without Shift, turn left past the dash repeatedly, then click.
-   The outline should stay gray and the slot should stay empty. Immediately
-   hold Shift without touching a knob. The outline should still be gray.
+   the menu. Without Shift, turn left past the dash repeatedly. The
+   outline should stay gray, even if you immediately press Shift.
+   Release Shift and click the empty knob. Only its outline should light
+   for 440 ms. The slot stays empty and the menu stays open. Turning
+   left during the flash should not extend it. Edit another LFO, click
+   the empty knob and press M4. Expect the LFO you edited. Reopen the menu.
    Shift-turn either way or Shift-click. Only that outline should brighten
    for 440 ms after the last attempt. The X stays steady and the slot stays
    empty. Try two columns in succession to check independent timing.
