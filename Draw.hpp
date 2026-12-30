@@ -133,19 +133,18 @@ constexpr u8 kDarkInk = 20;  ///< Reversed text on a light selection.
 constexpr u8 kListInk = 198; ///< Unselected type names use the softer browser text shade.
 
 // The stock popup is centered at (240,110) on a 480 x 220 artboard.
+// A 61 x 41 pixel stroke footprint gives each 120 px column the same center.
 constexpr u32 kBoxTop = 90; ///< Top of the centered overlay, in pixels.
-constexpr u32 kBoxHeight = 41;
-constexpr u32 kOffWidth = 61;
-/// @return X origin of the overlay in a 120 px column.
-constexpr u32 boxLeft(u32 slot, u32 width)
+/// @return X origin of a centered 61-pixel overlay in the given column.
+constexpr u32 boxLeft(u32 slot)
 {
-    return 120 * slot + 60 - width / 2;
+    return 120 * slot + 30;
 }
 
 /// Read-only lookup for the short return animation. The display canvas is write-only.
 /// Zero means the underlying list is visible through the shaded interior.
 struct OffInk {
-    u8 pixels[kOffWidth][kBoxHeight]{};
+    u8 pixels[61][41]{};
 
     constexpr OffInk()
     {
@@ -172,7 +171,6 @@ struct Tone {
     const LfoCanvas& output;
     u32 gain;
     u32 overlay;
-    u32 width = kOffWidth;
     u32 opacity = 100;
     /// @brief Scale one rectangle. Reduce only its intersection with the popup.
     static void write(void* p, u32 x, u32 y, u32 w, u32 h, u8 value)
@@ -185,13 +183,13 @@ struct Tone {
             }
         };
         const u32 x1 = x + w, y1 = y + h;
-        const u32 right = t.overlay + t.width, bottom = kBoxTop + kBoxHeight;
-        if (!t.overlay || x1 <= t.overlay || x >= right || y1 <= kBoxTop || y >= bottom) {
+        if (!t.overlay || x1 <= t.overlay || x >= t.overlay + 61 || y1 <= kBoxTop ||
+            y >= kBoxTop + 41) {
             t.output.fill(t.output.context, x, y, w, h, ink);
             return;
         }
-        const u32 a = x < t.overlay ? t.overlay : x, b = x1 > right ? right : x1;
-        const u32 u = y < kBoxTop ? kBoxTop : y, v = y1 > bottom ? bottom : y1;
+        const u32 a = x < t.overlay ? t.overlay : x, b = x1 > t.overlay + 61 ? t.overlay + 61 : x1;
+        const u32 u = y < kBoxTop ? kBoxTop : y, v = y1 > kBoxTop + 41 ? kBoxTop + 41 : y1;
         rect(x, y, x1, u, ink);
         rect(x, v, x1, y1, ink);
         rect(x, u, a, v, ink);
@@ -235,22 +233,14 @@ inline void cross(const LfoCanvas& c, u32 x, u32 y, u8 level)
         }
     }
 }
-/// Shorten the straight edges for the square X, keeping the stock corners intact.
+/// The off caption and empty-slot X share one frame and the same background gain.
 inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
 {
-    constexpr u32 trim = kOffWidth - kBoxHeight;
     for (const auto& s : kPopupFrame) {
-        u32 column = s.x;
-        if (empty && column > kBoxHeight / 2) {
-            if (column <= kBoxHeight / 2 + trim) {
-                continue;
-            }
-            column -= trim;
-        }
-        c.fill(c.context, x + column, y + s.y, 1, s.height, s.alpha);
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
     }
     if (empty) {
-        cross(c, x + kBoxHeight / 2, y + kBoxHeight / 2, kOffWhite);
+        cross(c, x + 30, y + 20, kOffWhite);
         return;
     }
     for (const auto& s : kOffCaption) {
@@ -324,14 +314,13 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const bool empty = !selected;
         const u32 opacity = offOpacity(bank, i, selected && !on);
         const bool box = empty || opacity == 100;
-        const u32 width = empty ? kBoxHeight : kOffWidth;
         Tone tone{c, menuGain(bank.shift, selected != 0, on),
-                  empty || opacity ? boxLeft(i, width) : 0u, width, empty ? 100u : opacity};
+                  empty || opacity ? boxLeft(i) : 0u, empty ? 100u : opacity};
         const LfoCanvas shaded{&tone, Tone::write};
         const auto& paper = tone.gain == 100 ? c : shaded;
         if (opacity && opacity < 100) {
             // Start with the box over black. Later list strokes blend against the same mask.
-            paper.fill(paper.context, tone.overlay, kBoxTop, width, kBoxHeight, 0);
+            paper.fill(paper.context, tone.overlay, kBoxTop, 61, 41, 0);
         }
         const bool brightTitle = bank.shift && selected != 0;
         label(brightTitle ? c : paper, left + 5, titleY, kTitles + i, kOffWhite, 0);
@@ -360,7 +349,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         }
         scrollbar(paper, left + 108, rows, window);
         if (box) {
-            popup(c, tone.overlay, kBoxTop, empty);
+            popup(c, boxLeft(i), kBoxTop, empty);
         }
     }
 }

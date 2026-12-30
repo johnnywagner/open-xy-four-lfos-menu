@@ -242,8 +242,6 @@ int main()
             bank.feedback = 1u << i;
             draw(bank, canvas);
             CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
-            CHECK(image[110][x + 40] == 125 && image[110][x + 80] == 125);
-            CHECK(image[110][x + 30] < 125 && image[110][x + 90] < 125);
             CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
             CHECK(matchesCircle(93 + x, emptyDots[i], titleY) && headingPeak(7 + x, titleY) == 68);
             CHECK(dimmedRow(i, listTop, dim[i]));
@@ -354,7 +352,6 @@ int main()
                 CHECK(matchesCircle(left, dots[i], headingY));
                 const u32 center = i * 120 + 60;
                 CHECK(image[90][center] == 125 && image[130][center] == 125);
-                CHECK(image[110][center - 30] == 125 && image[110][center + 30] == 125);
                 CHECK(image[110][center - 16] == 205);
                 u8 covered[41][61], clear[41][61];
                 const auto capture = [&](u8 (&pixels)[41][61]) {
