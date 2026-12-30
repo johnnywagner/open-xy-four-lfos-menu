@@ -61,10 +61,12 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    weight of “speed” and “amount”. Let the controls settle and compare
    the gray with “vol” on Tremolo and “amount” on Value and Duck. The
    “o” and “l” in “vol” should match those in “lfo”. With two or more
-   assignments, enter M4 and cycle. Each M4 press should light “lfo”
+   assignments, enter M4 from another page. “lfo” should stay gray.
+   Press M4 again to cycle. Each successful cycle should light “lfo”
    in the same off-white as the number box for one second, then fade
    back to the resting gray over half a second. Press again mid-fade
-   to check it lights up immediately. Turn a knob after it settles and
+   to check it lights up immediately. Leave and return while it is still
+   bright and check that it returns gray. Turn a knob after it settles and
    check that only its own caption brightens. Opening a slot with a
    knob or leaving the menu with Shift held should leave “lfo” at rest.
    Try an Aux track and check a track change clears the highlight.

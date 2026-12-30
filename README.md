@@ -91,9 +91,10 @@ Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.
 
 The OP-XY renders the small **lfo** heading as a stock parameter label
-aligned with the left edge of the number box. Press M4 to light the
-heading for one second. It fades back to the resting parameter gray
-over half a second. Each press restarts the highlight. Turning a knob
+aligned with the left edge of the number box. It stays gray when you
+enter M4 or leave the bank menu. Cycle to another LFO with M4 to light
+the heading for one second. It fades back to the resting parameter gray
+over half a second. Each cycle restarts the highlight. Turning a knob
 still lights only its own label. The GUI prepares the heading once and
 reuses it across all six pages. Older loader bases without native caption
 support omit this heading.
