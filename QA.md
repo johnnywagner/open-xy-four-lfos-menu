@@ -8,8 +8,9 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    that the four columns stay visible. Try M2, M3 and M4 as starting pages.
    Compare the lowercase labels, row spacing, highlight corners and text inset
    with Shift + Project. Check that neither stock list shows a scrollbar
-   or dividers. For a longer test list, verify that only the column being
-   turned scrolls, the cursor stays visible, and the thumb reaches both ends.
+   or dividers. With more than nine entries, verify that only the column
+   being turned scrolls. Check that the ninth visible row and scrollbar
+   reach the bottom edge and that the last selection is fully readable.
    Check the fixed solid dots to the right of the headings, starting with
    dark gray for the first knob. Check the first white selection outline.
    The next three selections should have medium gray, light gray and white fills.

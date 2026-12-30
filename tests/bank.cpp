@@ -154,13 +154,17 @@ int main()
         }
     }
     draw(bank, canvas);
+    const auto emptyView = listWindow(rowCount(bank), 0);
+    const u32 listTop = emptyView.rowY(0);
+    const u32 listEnd = emptyView.rowY(emptyView.count);
     for (u32 y = 0; y < 222; ++y) {
         for (u32 x = 0; x < 480; ++x) {
-            const bool bar = rowCount(bank) > 6 && y >= 50 && y < 170 &&
+            const bool bar = rowCount(bank) > kVisibleRows && y >= listTop && y < listEnd &&
                              x % 120 >= 115 && x % 120 < 117;
             if (bar) {
                 CHECK(image[y][x]);
-            } else if (y < 20 || (y >= 40 && y < 50) || y >= 170 || x % 120 < 7 || x % 120 >= 112) {
+            } else if (y < 20 || (y >= 40 && y < listTop) || y >= listEnd ||
+                       x % 120 < 7 || x % 120 >= 112) {
                 CHECK(!image[y][x]);
             }
         }
@@ -172,7 +176,7 @@ int main()
     constexpr u8 dim[] = {68, 25, 50, 68};
     for (u32 i = 0; i < 4; ++i) {
         const u32 x = i * 120;
-        CHECK(dimmedRow(i, 50, dim[i]));
+        CHECK(dimmedRow(i, listTop, dim[i]));
         CHECK(headingPeak(7 + x) == 68);
         CHECK(matchesCircle(93 + x, emptyDots[i]));
         for (u32 shift = 0; shift < 2; ++shift) {
@@ -182,7 +186,7 @@ int main()
             CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
             CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
             CHECK(matchesCircle(93 + x, emptyDots[i]) && headingPeak(7 + x) == 68);
-            CHECK(dimmedRow(i, 50, dim[i]));
+            CHECK(dimmedRow(i, listTop, dim[i]));
         }
         bank.feedback = 0;
         bank.shift = false;
@@ -195,6 +199,7 @@ int main()
         for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
             const Span& span = kInk[j];
             CHECK(span.alpha && span.height && span.y + span.height <= 20);
+            if (id < kAux) CHECK(span.y + span.height <= 19);
             CHECK(span.x < ((id >= kNumbers && id < kTitles) ? 20 : 95));
         }
     }
@@ -218,12 +223,14 @@ int main()
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
                 draw(bank, canvas);
                 const u32 x = 7 + i * 120;
-                const u32 y = 70 + (r - listWindow(rows, r + 1).first) * 20;
-                CHECK(image[60][x + 108] == 0 || rows > 6);
-                if (rows > 6 && r + 2 == rows) CHECK(image[169][x + 108] == 205);
+                const auto view = listWindow(rows, r + 1);
+                const u32 y = view.rowY(r + 1 - view.first);
+                CHECK(image[60][x + 108] == 0 || rows > kVisibleRows);
+                if (rows >= kVisibleRows && r + 2 == rows) CHECK(y + 20 == 222);
+                if (rows > kVisibleRows && r + 2 == rows) CHECK(image[221][x + 108] == 205);
                 CHECK(image[y + 10][x] == bright[i] && image[y + 10][x + 104] == bright[i]);
                 CHECK(image[y][x] > 0 && image[y][x] < bright[i]);
-                CHECK(!image[y - 1][x] && !image[y + 20][x]);
+                CHECK(!image[y - 1][x] && (y + 20 == 222 || !image[y + 20][x]));
                 CHECK(!image[y + 10][x - 1] && !image[y + 10][x + 105]);
                 CHECK(!image[60][x]);
                 CHECK(image[y + 10][x + 95] == (i ? bright[i] : 0));
@@ -239,7 +246,7 @@ int main()
                 CHECK(image[28][(i + 1) % 4 * 120 + 94] == emptyDots[(i + 1) % 4]);
                 bank.shift = false;
                 if (bank.aux) {
-                    for (u32 j = 90; j < 170; ++j) {
+                    for (u32 j = 90; j < 222; ++j) {
                         for (u32 k = x; k < x + 105; ++k) {
                             CHECK(!image[j][k]);
                         }

@@ -6,14 +6,21 @@
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
-constexpr u32 kVisibleRows = 6; ///< Includes the empty choice when at the top.
-constexpr u32 kListTop = 50;    ///< First visible row, in display pixels.
-constexpr u32 kRowHeight = 20;  ///< Vertical pitch in display pixels.
+constexpr u32 kVisibleRows = 9;     ///< Includes the empty choice when at the top.
+constexpr u32 kDisplayHeight = 222; ///< Height of the M4 canvas in pixels.
+constexpr u32 kRowHeight = 20;      ///< Vertical pitch in display pixels.
 
 /// @brief A slice of a column, with no mutable scroll state between frames.
 struct ListWindow {
     u32 first; ///< Index of the first item drawn.
     u32 count; ///< Number of items drawn.
+
+    /// @return A full list ends at the bottom edge. Short lists keep the stock inset.
+    constexpr u32 rowY(u32 line) const
+    {
+        const u32 top = count == kVisibleRows ? kDisplayHeight - count * kRowHeight : 50;
+        return top + line * kRowHeight;
+    }
 };
 
 /// @param rows Total choices including the dash, at least one.
@@ -45,8 +52,9 @@ inline void scrollbar(const LfoCanvas& c, u32 x, u32 rows, ListWindow window, bo
     const u32 scaled = height * window.count / rows;
     const u32 thumb = scaled < 4 ? 4 : scaled;
     const u32 offset = (height - thumb) * window.first / (rows - window.count);
-    c.fill(c.context, x, kListTop, 2, height, dimmed ? 25 : 50);
-    c.fill(c.context, x, kListTop + offset, 2, thumb, dimmed ? 103 : 205);
+    const u32 top = window.rowY(0);
+    c.fill(c.context, x, top, 2, height, dimmed ? 25 : 50);
+    c.fill(c.context, x, top + offset, 2, thumb, dimmed ? 103 : 205);
 }
 } // namespace lfo_bank
 } // namespace extensions

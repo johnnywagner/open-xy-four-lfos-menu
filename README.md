@@ -54,9 +54,10 @@ loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 The four columns follow the [projects folder](https://teenage.engineering/guides/op-xy/project#project-folder)
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
 cursor leaves a 15-pixel gutter between encoder columns. Each column shows
-up to six choices, including the dash. A longer list scrolls independently
-and shows a narrow scrollbar in its gutter. The current instrument and Aux
-lists both fit. Encoder 1 uses a thin white outline.
+up to nine choices, including the dash. Longer lists scroll independently.
+The ninth row and the narrow scrollbar in the gutter reach the bottom edge
+of the screen. The current instrument and Aux lists fit without scrolling.
+Encoder 1 uses a thin white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty
 column dims everything, including its dot.

@@ -89,11 +89,6 @@ constexpr u8 kShade[] = {205, kEncoderShade[1], kEncoderShade[2], kEncoderShade[
 
 // The stock popup is centered at (240,110) on a 480 x 220 artboard.
 // A 61 x 41 pixel stroke footprint gives each 120 px column the same center.
-/// @return Y origin of a visible list line, in pixels.
-constexpr u32 rowY(u32 row)
-{
-    return kListTop + row * kRowHeight;
-}
 constexpr u32 kBoxTop = 90; ///< Top of the centered overlay, in pixels.
 /// @return X origin of a centered 61-pixel overlay in the given column.
 constexpr u32 boxLeft(u32 slot)
@@ -196,7 +191,7 @@ constexpr u32 menuGain(bool shift, bool assigned, bool active)
 /// @brief Render a 120-pixel column per encoder using only this frame.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
-    c.fill(c.context, 0, 0, 480, 222, 0);
+    c.fill(c.context, 0, 0, 480, kDisplayHeight, 0);
     Tone inactive{c, kDashGain, 0};
     const LfoCanvas dash{&inactive, Tone::write};
     const u32 rows = rowCount(bank);
@@ -213,9 +208,12 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         label(brightTitle ? c : paper, left + 5, 20, kTitles + i, 205, 0);
         encoderMark(selected ? c : dash, i);
         const auto window = listWindow(rows, selected);
+        // Allow for descenders even on the last scanline of a full list.
+        const u32 inset = window.count == kVisibleRows ? 1 : 2;
         for (u32 line = 0; line < window.count; ++line) {
             const u32 r = window.first + line;
-            const u32 y = rowY(line), id = bank.aux && r ? kAux : r, top = y + (r ? 2 : 0);
+            const u32 y = window.rowY(line), id = bank.aux && r ? kAux : r,
+                      top = y + (r ? inset : 0);
             if (r != selected) {
                 label(r ? paper : dash, left + 5, top, id, 198, 0);
             } else {
