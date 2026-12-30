@@ -1,4 +1,4 @@
-# Four LFO + Menu device check
+# Four LFOs + Menu device check
 
 The host tests cover gestures, all 81 empty, bypassed and active combinations, the two page layouts and
 drawing bounds. The device checks below are pending. Use backed-up test projects.

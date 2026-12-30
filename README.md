@@ -1,7 +1,7 @@
-# Four LFO + Menu
+# Four LFOs + Menu
 
 An experimental alternative to Open-XY’s Four LFOs on OP-XY OS 1.2.1.
-Each of the four knobs controls one column. Choose either Four LFO + Menu or Four LFOs.
+Each of the four knobs controls one column. Choose either **Four LFOs + Menu** or **Four LFOs**.
 The SDK provides the same audio engine, pattern storage and lock exchange for both.
 
 ## Controls
@@ -58,11 +58,11 @@ and the `lfoFeedbackLevel` and `lfoParameterCaption` helpers. From the SDK check
 with this repository next to it, run
 
 ```sh
-python3 sdk.py test --extension ../open-xy-lfo-bank
+python3 sdk.py test --extension ../open-xy-four-lfos-menu
 ```
 
 In a native build, replace the Four LFOs extension path with
-`--extension ../open-xy-lfo-bank`. For a loadable build, the file requires
+`--extension ../open-xy-four-lfos-menu`. For a loadable build, the file requires
 loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 
 ## Display

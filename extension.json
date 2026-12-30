@@ -1,6 +1,6 @@
 {
   "id": "lfo_bank",
-  "name": "Four LFO + Menu",
+  "name": "Four LFOs + Menu",
   "description": "Shift + M4 opens the menu. Click to edit. Use Shift with a knob for power. On M4, knob 1 with Shift controls the displayed LFO.",
   "note": "Experimental alternative to Four LFOs. Choose one. Requires the LFO page interface.",
   "sdk": "^2.0",
