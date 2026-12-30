@@ -119,11 +119,12 @@ int main()
                     }
                     for (u32 i = 0; i < 4; ++i) {
                         const u32 x = 437, top = 53 + 30 * i;
-                        CHECK(image[top + 13][x] == (i == front ? 205 : 0));
-                        CHECK(image[top][x] == (i == front ? 28 : 0));
-                        CHECK(image[top + 1][x + 13] == (i == front ? 205 : 0));
-                        CHECK(image[top + 24][x + 13] == (i == front ? 205 : 0));
-                        if (i != front) {
+                        const bool boxed = i == front && !empty;
+                        CHECK(image[top + 13][x] == (boxed ? 205 : 0));
+                        CHECK(image[top][x] == (boxed ? 28 : 0));
+                        CHECK(image[top + 1][x + 13] == (boxed ? 205 : 0));
+                        CHECK(image[top + 24][x + 13] == (boxed ? 205 : 0));
+                        if (!boxed) {
                             u32 peak = 0;
                             for (u32 y = top; y < top + 26; ++y) {
                                 for (u32 j = x; j < x + 26; ++j) {
@@ -131,7 +132,13 @@ int main()
                                 }
                             }
                             const u32 bit = 1u << i;
-                            CHECK(peak == ((mask & bit) ? 205u : ((pool & bit) ? 110u : 50u)));
+                            CHECK(peak == ((mask & bit) ? 205u : ((pool & bit) ? 50u : 110u)));
+                            if (!(pool & bit)) {
+                                for (u32 d = 4; d <= 22; ++d) {
+                                    CHECK(image[top + d][x + d] == 110);
+                                    CHECK(image[top + d][x + 26 - d] == 110);
+                                }
+                            }
                         } else {
                             // The inverted digit must blend against the same off-white as its box.
                             for (u32 j = kStarts[kNumbers + i]; j < kStarts[kNumbers + i + 1]; ++j) {
@@ -145,6 +152,7 @@ int main()
                 }
                 bank.visible = false;
                 CHECK(control(bank, {4, 0, false}).action == (pool && empty ? A::Show : A::Stock));
+                CHECK(control(bank, {0, 0, true}).action == A::Stock);
                 bank.visible = true;
                 bank.menu = true;
                 CHECK(control(bank, {4, 0, false}).action == (pool && empty ? A::Show : A::Close));
@@ -167,8 +175,27 @@ int main()
                     }
                 }
                 bank.menu = false;
-                CHECK(control(bank, {front, 0, false}).action == A::Stock);
-                CHECK(control(bank, {front, 0, true}).action == A::Stock);
+                for (u32 knob = 0; knob < 4; ++knob) {
+                    CHECK(control(bank, {knob, 0, false}).action == A::Stock);
+                    const auto power = control(bank, {knob, 0, true});
+                    if (!knob && !empty) {
+                        CHECK(power.action == A::Toggle && power.slot == front);
+                    } else {
+                        CHECK(power.action == A::Stock);
+                    }
+                    for (i32 steps = -2; steps <= 2; ++steps) {
+                        if (!steps) continue;
+                        CHECK(control(bank, {knob, steps, false}).action == A::Stock);
+                        const auto turn = control(bank, {knob, steps, true});
+                        if (knob || empty) {
+                            CHECK(turn.action == A::Stock);
+                        } else if ((steps > 0) == on) {
+                            CHECK(turn.action == A::Stay);
+                        } else {
+                            CHECK(turn.action == A::Toggle && turn.slot == front);
+                        }
+                    }
+                }
             }
         }
     }
@@ -222,7 +249,7 @@ int main()
         bank.feedback = 0;
         bank.shift = false;
         draw(bank, canvas);
-        CHECK(image[110][x + 60] < 100);
+        CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {

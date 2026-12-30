@@ -36,8 +36,7 @@ constexpr u32 next(const LfoBank& bank, u32 mask)
 LfoEdit control(const LfoBank& bank, const LfoInput& input)
 {
     using A = LfoAction;
-    const u32 slot = input.position;
-    if (slot == 4) {
+    if (input.position == 4) {
         const u32 pool = bank.assigned;
         if (!bank.menu && input.shift) {
             return {A::Menu};
@@ -53,11 +52,19 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
         // With zero or one slot, stock owns both entry and the ordinary M4 tap.
         return {A::Stock};
     }
-    if (!bank.menu || slot >= 4) {
+    // In the editor the first knob controls whichever slot is displayed.
+    if (!bank.menu && (!bank.visible || !input.shift || input.position != 0)) {
+        return {A::Stock};
+    }
+    const u32 slot = bank.menu ? input.position : bank.selected;
+    if (slot >= 4) {
         return {A::Stock};
     }
     const u32 bit = 1u << slot;
     const bool assigned = bank.assigned & bit;
+    if (!bank.menu && !assigned) {
+        return {A::Stock};
+    }
     if (input.shift) {
         // A repeated turn in the same direction must not flip the switch again.
         const bool on = bank.enabled & bit;

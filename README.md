@@ -20,9 +20,8 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   slot and clears its controls. Sequencer locks stay with the slot number.
 - **Click** a knob to open its LFO's M4 editor. A bypassed LFO
   stays off when you open it.
-  Clicking an empty column, Shift-turning it either way or turning left
-  past the dash flashes a boxed X for 440 ms. A plain turn right assigns
-  the first type.
+  An empty column shows a permanent boxed **X**. Turn right without Shift
+  to assign the first type and remove the X.
   Press **M4** to leave the menu. If the current slot was removed, this
   opens the next assigned slot, if any.
 - Press **M4** to enter the editor. With zero or one assigned LFO, stock
@@ -31,8 +30,13 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   The cycle includes switched-off slots and skips empty ones. The four
   numbers appear down the right side only when cycling.
   The rounded off-white box marks the current editor. Active numbers
-  use the same off-white as the stock LFO page. Bypassed slots appear
-  gray and empty slots have the faintest numbers.
+  use the same off-white as the stock LFO page. A dark number means off.
+  An X over a dark number means the slot is empty.
+- **On the M4 editor**, hold **Shift** and click **knob 1** to toggle
+  whichever LFO is on screen. With Shift held, turn knob 1 left for off
+  or right for on. This replaces the shifted turn on knob 1 for assigned
+  LFOs. The editor stays on that slot. In the bank, each knob still
+  controls its own column.
 
 A controller machine that owns M4 keeps it. Keep the matching .xy and .oxy
 files together. As in Four LFOs, stock saves the front slot. The companion
@@ -70,7 +74,8 @@ type starts that name at the beginning. The cursor and scrollbar stay still.
 Encoder 1 uses a thin off-white outline.
 Encoders 2, 3 and 4 use medium gray, light gray and off-white fills. Each
 heading has a fixed dot on the right in its encoder's shade. An empty
-column dims everything, including its dot.
+column dims its heading, list and dot. The boxed X stays visible with
+or without Shift.
 
 An assigned LFO that's switched off shows a boxed **off** over the dimmed
 list. Turn its knob to see the list while choosing another type. The box

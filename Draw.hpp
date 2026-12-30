@@ -216,21 +216,11 @@ struct Tone {
         }
     }
 };
-/// The off caption and empty-slot X share one frame and the same background gain.
-inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
+/// Two 2 px strokes at 45 degrees centered on (x,y), shared by the menu and M4.
+inline void cross(const LfoCanvas& c, u32 x, u32 y, u8 level)
 {
-    for (const auto& s : kPopupFrame) {
-        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
-    }
-    if (!empty) {
-        for (const auto& s : kOffCaption) {
-            c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
-        }
-        return;
-    }
-    // Two 2 px strokes at 45 degrees centered on pixel (30,20).
     // Coverage depends on the distance to the nearer diagonal.
-    constexpr u8 ink[] = {kOffWhite, 170, 18};
+    const u8 ink[] = {level, u8((level * 212 + 128) >> 8), u8((level * 22 + 128) >> 8)};
     for (u32 v = 0; v < 21; ++v) {
         for (u32 u = 0; u < 21; ++u) {
             const u32 a = u < 10 ? 10 - u : u - 10, b = v < 10 ? 10 - v : v - 10;
@@ -238,9 +228,23 @@ inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
             if (d > 2 || a + b > 19) {
                 continue;
             }
-            const u8 shade = a + b == 19 ? 85 : ink[d];
-            c.fill(c.context, x + 20 + u, y + 10 + v, 1, 1, shade);
+            const u8 shade = a + b == 19 ? u8(ink[1] / 2) : ink[d];
+            c.fill(c.context, x - 10 + u, y - 10 + v, 1, 1, shade);
         }
+    }
+}
+/// The off caption and empty-slot X share one frame and the same background gain.
+inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
+{
+    for (const auto& s : kPopupFrame) {
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
+    }
+    if (empty) {
+        cross(c, x + 30, y + 20, kOffWhite);
+        return;
+    }
+    for (const auto& s : kOffCaption) {
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
     }
 }
 /// The fixed 14 px encoder dot shares the heading's vertical position.
@@ -307,7 +311,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
     for (u32 i = 0; i < 4; ++i) {
         const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
         const bool on = selected && (bank.enabled & bit);
-        const bool empty = !selected && (bank.feedback & bit);
+        const bool empty = !selected;
         const u32 opacity = offOpacity(bank, i, selected && !on);
         const bool box = empty || opacity == 100;
         Tone tone{c, menuGain(bank.shift, selected != 0, on),
@@ -371,13 +375,16 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
     static_assert(kNumberSize < 30, "leave a gap between adjacent page numbers");
     for (u32 i = 0; i < 4; ++i) {
         const u32 y = 66 + i * 30 - kNumberSize / 2;
-        if (i == bank.selected) {
+        const u32 bit = 1u << i;
+        if (i == bank.selected && (bank.assigned & bit)) {
             cursor(c, x, y, kNumberSize, kOffWhite, kNumberSize);
             label(c, x, y, kNumbers + i, kDarkInk, kOffWhite);
         } else {
-            const u32 bit = 1u << i;
-            const u8 ink = (bank.enabled & bit) ? kOffWhite : ((bank.assigned & bit) ? 110 : 50);
+            const u8 ink = (bank.assigned & bank.enabled & bit) ? kOffWhite : 50;
             label(c, x, y, kNumbers + i, ink, 0);
+            if (!(bank.assigned & bit)) {
+                cross(c, x + kNumberSize / 2, y + kNumberSize / 2, 110);
+            }
         }
     }
 }
