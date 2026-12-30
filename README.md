@@ -1,12 +1,12 @@
-# LFO Bank
+# Four LFO + Menu
 
 An experimental alternative to Open-XY’s Four LFOs on OP-XY OS 1.2.1.
-Each of the four knobs owns one column. Use LFO Bank alone in place of Four LFOs.
+Each of the four knobs controls one column. Choose either Four LFO + Menu or Four LFOs.
 The SDK provides the same audio engine, pattern storage and lock exchange for both.
 
 ## Controls
 
-- Press **Shift + M4** on an instrument or shared Aux page to open the bank.
+- Press **Shift + M4** on an instrument or shared Aux page to open the menu.
   While you hold Shift, a filled **on** or outlined **off** shows each
   assigned LFO's state. Release Shift to browse. The menu stays open.
 - Turn a knob to choose the type in its column. Each detent moves one row,
@@ -17,7 +17,7 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   its controls and keeps its on/off state. Instruments offer Tremolo,
   Value, Random, Element and Duck. Aux tracks use their own stock
   oscillator and routing.
-- **Shift + click** a knob to switch its LFO off or on. The bank stays open and
+- **Shift + click** a knob to switch its LFO off or on. The menu stays open and
   keeps the LFO's settings. You can also hold Shift and turn left for off
   or right for on.
   Further turns in the same direction have no effect. Bypassed slots stay
@@ -41,7 +41,7 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 - **On the M4 editor**, hold **Shift** and click **knob 1** to toggle
   whichever LFO is on screen. With Shift held, turn knob 1 left for off
   or right for on. This replaces the shifted turn on knob 1 for assigned
-  LFOs. The editor stays on that slot. In the bank, each knob still
+  LFOs. The editor stays on that slot. In the menu, each knob still
   controls its own column.
 
 A controller machine that owns M4 keeps it. Keep the matching .xy and .oxy
@@ -96,7 +96,7 @@ boxes stay in place.
 
 The OP-XY renders the small **lfo** heading as a stock parameter label
 aligned with the left edge of the number box. It stays gray when you
-enter M4 or leave the bank menu. Cycle to another LFO with M4 to light
+enter M4 or leave the menu. Cycle to another LFO with M4 to light
 the heading for one second. It fades back to the resting parameter gray
 over half a second. Each cycle restarts the highlight. Turning a knob
 still lights only its own label. The GUI prepares the heading once and

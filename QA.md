@@ -1,4 +1,4 @@
-# LFO Bank device check
+# Four LFO + Menu device check
 
 The host tests cover gestures, all 81 empty, bypassed and active combinations, the two page layouts and
 drawing bounds. The device checks below are pending. Use backed-up test projects.
@@ -28,8 +28,8 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    highlight catches up within two more redraws. Hold Shift to snap to
    the current type immediately.
    A longer sweep should stop at Duck or the dash. Listen for the correct type.
-3. Set a nonzero amount and rate. In the bank, Shift-click the knob.
-   The bank should stay open with a centered boxed **off** over the dimmed
+3. Set a nonzero amount and rate. In the menu, Shift-click the knob.
+   The menu should stay open with a centered boxed **off** over the dimmed
    text and selection. Only this modulation should stop. Shift-click again
    and check it resumes unchanged. Release Shift and the knob in both
    orders and check that no extra toggle occurs. Shift-turn left twice to
@@ -51,7 +51,7 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Select the dash and check the entire column, including the dot, stays dim
    with Shift held. A centered boxed X should appear as soon as the dash is
    selected and stay there after several seconds, including when reopening
-   the bank. Try another turn left, Shift-turn either direction and click
+   the menu. Try another turn left, Shift-turn either direction and click
    with and without Shift. Only the outline around that X should brighten
    for 440 ms after the last blocked input. The X stays steady and the slot
    stays empty. Try two columns in succession to check independent timing.
