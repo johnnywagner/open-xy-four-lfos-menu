@@ -9,8 +9,9 @@ guard CommandLine.arguments.count == 2,
       let face = CGFont(provider) else { fatalError("Pass a local display font path") }
 
 let font = CTFontCreateWithGraphicsFont(face, 20, nil, nil)
-let captions = ["-", "tremolo", "value", "random", "element", "duck", "aux", "1", "2", "3", "4",
-                "lfo 1", "lfo 2", "lfo 3", "lfo 4"]
+let choices = ["-", "tremolo", "value", "random", "element", "duck", "aux"]
+let numbers = ["1", "2", "3", "4"]
+let captions = choices + numbers + ["lfo 1", "lfo 2", "lfo 3", "lfo 4"]
 let width = 96, height = 20
 var index = [0]
 var spans = [String]()
@@ -20,7 +21,7 @@ for (i, text) in captions.enumerated() {
         .init(kCTForegroundColorFromContextAttributeName as String): true
     ]
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-    let digit = (7...10).contains(i)
+    let digit = (choices.count..<(choices.count + numbers.count)).contains(i)
     let cell = digit ? 20 : width
     let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
     precondition(advance < Double(cell))

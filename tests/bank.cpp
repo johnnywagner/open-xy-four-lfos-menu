@@ -26,10 +26,10 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 }
 constexpr LfoCanvas canvas{nullptr, fill};
 
-// The center encodes power. Shift changes only brightness.
-bool matchesCircle(u32 left, bool on, u8 ink)
+// All four dots are solid. Only clearing a slot dims its dot.
+bool matchesCircle(u32 left, u8 ink)
 {
-    if (image[27][left + 6] != (on ? ink : 0) || image[27][left + 1] != ink) return false;
+    if (image[27][left + 6] != ink || image[27][left + 1] != ink) return false;
     for (u32 y = 20; y <= 35; ++y) {
         for (u32 x = left - 15; x <= left + 14; ++x) {
             const u8 pixel = image[y][x];
@@ -44,16 +44,15 @@ bool matchesCircle(u32 left, bool on, u8 ink)
     return true;
 }
 
-// Each column keeps its encoder's selection style at half brightness.
-bool dimmedRow(u32 slot, u32 top)
+// Sample outside the centered overlay so the same check works with either badge.
+bool dimmedRow(u32 slot, u32 top, u8 dim)
 {
-    constexpr u8 dim[] = {103, 38, 75, 103};
     const u32 left = 7 + slot * 120;
-    return image[top + 10][left] == dim[slot] &&
-           image[top + 10][left + 104] == dim[slot] &&
-           image[top][left + 25] == dim[slot] &&
-           image[top + 19][left + 25] == dim[slot] &&
-           image[top + 10][left + 100] == (slot ? dim[slot] : 0);
+    return image[top + 10][left] == dim &&
+           image[top + 10][left + 104] == dim &&
+           image[top][left + 15] == dim &&
+           image[top + 19][left + 15] == dim &&
+           image[top + 10][left + 100] == (slot ? dim : 0);
 }
 
 u8 headingPeak(u32 left)
@@ -148,7 +147,7 @@ int main()
     CHECK(control(bank, {4, 0, false}).action == A::Stock);
     bank.menu = true;
     // Even when all four columns are empty the dash is visible and the
-    // whole previous editor is gone. Nothing frames the lists or scrolls.
+    // whole previous editor is gone. Only overflowing lists use the gutter.
     for (auto& line : image) {
         for (auto& pixel : line) {
             pixel = 255;
@@ -157,20 +156,38 @@ int main()
     draw(bank, canvas);
     for (u32 y = 0; y < 222; ++y) {
         for (u32 x = 0; x < 480; ++x) {
-            if (y < 20 || (y >= 40 && y < 50) || y >= 170 || x % 120 < 7 || x % 120 >= 112) {
+            const bool bar = rowCount(bank) > 6 && y >= 50 && y < 170 &&
+                             x % 120 >= 115 && x % 120 < 117;
+            if (bar) {
+                CHECK(image[y][x]);
+            } else if (y < 20 || (y >= 40 && y < 50) || y >= 170 || x % 120 < 7 || x % 120 >= 112) {
                 CHECK(!image[y][x]);
             }
         }
     }
     constexpr u8 bright[] = {205, 75, 150, 205};
+    constexpr u8 dots[] = {50, 75, 150, 205};
+    constexpr u8 emptyDots[] = {17, 25, 50, 68};
+    constexpr u8 half[] = {103, 38, 75, 103};
+    constexpr u8 dim[] = {68, 25, 50, 68};
     for (u32 i = 0; i < 4; ++i) {
-        CHECK(dimmedRow(i, 50));
-        CHECK(headingPeak(7 + i * 120) == 103);
-        for (u32 y = 21; y < 35; ++y) {
-            for (u32 x = 79; x < 107; ++x) {
-                CHECK(!image[y][x + i * 120]);
-            }
+        const u32 x = i * 120;
+        CHECK(dimmedRow(i, 50, dim[i]));
+        CHECK(headingPeak(7 + x) == 68);
+        CHECK(matchesCircle(93 + x, emptyDots[i]));
+        for (u32 shift = 0; shift < 2; ++shift) {
+            bank.shift = shift;
+            bank.feedback = 1u << i;
+            draw(bank, canvas);
+            CHECK(image[90][x + 60] == 125 && image[130][x + 60] == 125);
+            CHECK(image[110][x + 60] == 205 && image[105][x + 65] == 205);
+            CHECK(matchesCircle(93 + x, emptyDots[i]) && headingPeak(7 + x) == 68);
+            CHECK(dimmedRow(i, 50, dim[i]));
         }
+        bank.feedback = 0;
+        bank.shift = false;
+        draw(bank, canvas);
+        CHECK(image[110][x + 60] < 100);
     }
     // Every fixed caption must fit its cell with a five-pixel left inset.
     for (u32 id = 0; id < kTitles + 4; ++id) {
@@ -188,7 +205,8 @@ int main()
             CHECK(control(bank, {i, 0, false}).action == A::Stay);
             CHECK(control(bank, {i, 0, true}).action == A::Stay);
             CHECK(control(bank, {i, -1, false}).action == A::Stay);
-            for (u32 r = 0; r < (aux ? 1u : 5u); ++r) {
+            const u32 rows = rowCount(bank);
+            for (u32 r = 0; r < rows - 1; ++r) {
                 const auto turn = control(bank, {i, 1, false});
                 CHECK(turn.action == A::Choose && turn.type == kTypes[r] && turn.slot == i);
                 bank.type[i] = turn.type;
@@ -200,7 +218,9 @@ int main()
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
                 draw(bank, canvas);
                 const u32 x = 7 + i * 120;
-                const u32 y = 70 + r * 20;
+                const u32 y = 70 + (r - listWindow(rows, r + 1).first) * 20;
+                CHECK(image[60][x + 108] == 0 || rows > 6);
+                if (rows > 6 && r + 2 == rows) CHECK(image[169][x + 108] == 205);
                 CHECK(image[y + 10][x] == bright[i] && image[y + 10][x + 104] == bright[i]);
                 CHECK(image[y][x] > 0 && image[y][x] < bright[i]);
                 CHECK(!image[y - 1][x] && !image[y + 20][x]);
@@ -211,11 +231,12 @@ int main()
                 CHECK(image[y + 19][x + 25] == bright[i]);
                 CHECK(headingPeak(x) == 205);
                 const u32 left = x + 86;
-                CHECK(matchesCircle(left, true, 104));
+                CHECK(matchesCircle(left, dots[i]));
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesCircle(left, true, 255));
-                CHECK(image[28][(i + 1) % 4 * 120 + 94] == 0);
+                CHECK(matchesCircle(left, dots[i]) && headingPeak(x) == 205);
+                CHECK(dimmedRow(i, y, dim[i]));
+                CHECK(image[28][(i + 1) % 4 * 120 + 94] == emptyDots[(i + 1) % 4]);
                 bank.shift = false;
                 if (bank.aux) {
                     for (u32 j = 90; j < 170; ++j) {
@@ -227,17 +248,24 @@ int main()
                 bank.enabled &= ~bit;
                 draw(bank, canvas);
                 CHECK(headingPeak(x) == 103);
-                CHECK(dimmedRow(i, y));
-                CHECK(matchesCircle(left, false, 104));
+                CHECK(dimmedRow(i, y, half[i]));
+                CHECK(matchesCircle(left, dots[i]));
+                const u32 center = i * 120 + 60;
+                CHECK(image[90][center] == 125 && image[130][center] == 125);
+                CHECK(image[110][center - 16] == 205);
+                bank.feedback = bit;
+                draw(bank, canvas);
+                CHECK(image[90][center] < 125 && dimmedRow(i, y, half[i]));
+                bank.feedback = 0;
                 bank.shift = true;
                 draw(bank, canvas);
-                CHECK(matchesCircle(left, false, 255));
+                CHECK(matchesCircle(left, dots[i]) && headingPeak(x) == 205);
+                CHECK(dimmedRow(i, y, dim[i]) && image[90][center] == 125);
                 bank.shift = false;
-                CHECK(dimmedRow(i, y));
                 CHECK(rowFor(bank, i) == r + 1);
             }
             CHECK(control(bank, {i, 1, false}).action == A::Stay);
-            for (u32 r = aux ? 1 : 5; r > 1; --r) {
+            for (u32 r = rows - 1; r > 1; --r) {
                 const auto turn = control(bank, {i, -1, false});
                 CHECK(turn.action == A::Choose && turn.type == kTypes[r-2]);
                 bank.type[i] = turn.type;

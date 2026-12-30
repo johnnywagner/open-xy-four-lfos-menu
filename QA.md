@@ -7,21 +7,27 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
 1. Start on M1, press Shift + M4 and release both keys in each order. Confirm
    that the four columns stay visible. Try M2, M3 and M4 as starting pages.
    Compare the lowercase labels, row spacing, highlight corners and text inset
-   with Shift + Project. Check that there are no scroll bars or dividers.
-   With all four LFOs on, check the headings and first white outline.
+   with Shift + Project. Check that neither stock list shows a scrollbar
+   or dividers. For a longer test list, verify that only the column being
+   turned scrolls, the cursor stays visible, and the thumb reaches both ends.
+   Check the fixed solid dots to the right of the headings, starting with
+   dark gray for the first knob. Check the first white selection outline.
    The next three selections should have medium gray, light gray and white fills.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one step per turn. Listen for the correct type.
-3. Edit a nonzero amount and rate. Shift-click the knob twice. Verify that the
-   heading and list dim together, only this modulation stops, and it resumes unchanged.
-   Check that the selection dims without changing its outline or fill.
-   Turn the LFO on and confirm its original brightness returns.
-   Hold Shift without moving a knob. Filled (on) and hollow (off) circles
-   should brighten from gray to white in place. Release Shift and check that both dim again.
-   Shift-turn left twice to switch off and right twice to resume.
-   Confirm the type and settings stay put and that empty slots ignore Shift.
-   Select the dash. Check the dimmed encoder highlight, no circle with Shift
-   held, and that the slot no longer cycles.
+3. Set a nonzero amount and rate. Shift-click the knob and release Shift.
+   Check for a centered boxed **off** over the dimmed text and selection.
+   Only this modulation should stop. Shift-click again and check it resumes
+   unchanged. Shift-turn left twice to switch off and right twice to resume.
+   Switch off again and turn the knob without Shift. Confirm the type changes
+   while modulation stays off. The box should disappear until a second after
+   the last turn. Try two knobs at once and check the delays independently.
+   Hold Shift. The boxes should return immediately, the lists and selections
+   should dim equally and all assigned headings should be bright.
+   Select the dash and check the entire column, including the dot, stays dim
+   with Shift held. Click with and without Shift. Each press should show a
+   boxed X for about 440 ms and leave the slot empty. Reassign it and verify
+   it starts on.
 4. Use slots 1 and 3, then 2 and 4. Check the wrap, the white number box just
    above M4 and no left-edge dots. Switch slot 3 off and confirm M4 still
    visits it. Its unselected number should appear brighter than an empty

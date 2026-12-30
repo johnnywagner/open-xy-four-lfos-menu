@@ -8,15 +8,17 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
 
 - Press **Shift + M4** on an instrument or shared Aux page to open the bank.
   Release Shift to browse. The menu stays open.
-- Turn a knob to choose the type in its column. A type change enables that slot
-  with fresh starting values. Instruments offer Tremolo, Value, Random, Element
-  and Duck. Aux tracks use their own stock oscillator and routing.
+- Turn a knob to choose the type in its column. Assigning an empty slot turns
+  it on. Changing an assigned type resets its controls and keeps its on/off
+  state. Instruments offer Tremolo, Value, Random, Element and Duck. Aux
+  tracks use their own stock oscillator and routing.
 - **Shift + click** switches an assigned LFO off or on without losing its
   controls. Alternatively, hold Shift and turn left for off or right for on.
   Further turns in the same direction have no effect. Bypassed slots stay
   in the rotation and their columns dim. The **–** at the top removes a
   slot and clears its controls. Sequencer locks stay with the slot number.
 - **Click** an assigned column to open its editor, even when switched off.
+  Clicking an empty column with or without Shift flashes a boxed X for 440 ms.
   Press **M4** to leave the menu. If the current slot was removed, this
   opens the next assigned slot, if any.
 - Press **M4** to enter the editor. With zero or one assigned LFO, stock
@@ -35,8 +37,8 @@ that combination as empty.
 
 ## Development
 
-Use the Open-XY SDK with the experimental `lfoPage` interface. The general
-SDK 2.x version range alone does not supply this feature. From the SDK checkout
+Use the matching Open-XY SDK with the experimental `lfoPage` interface
+and the `LfoBank::feedback` field. From the SDK checkout
 with this repository next to it, run
 
 ```sh
@@ -51,21 +53,28 @@ loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
 
 The four columns follow the [projects folder](https://teenage.engineering/guides/op-xy/project#project-folder)
 list. Each row is 20 pixels high with a five-pixel text inset. A 105-pixel
-cursor leaves a 15-pixel gutter between encoder columns. Every choice stays
-visible under its numbered heading. Encoder 1 uses a thin white outline.
-Encoders 2, 3 and 4 use medium gray, light gray and white fills. Bypassed
-and empty columns dim the heading, choices and highlight together.
+cursor leaves a 15-pixel gutter between encoder columns. Each column shows
+up to six choices, including the dash. A longer list scrolls independently
+and shows a narrow scrollbar in its gutter. The current instrument and Aux
+lists both fit. Encoder 1 uses a thin white outline.
+Encoders 2, 3 and 4 use medium gray, light gray and white fills. Each
+heading has a fixed dot on the right in its encoder's shade. An empty
+column dims everything, including its dot.
 
-A filled circle means on. A hollow circle means off. Empty columns have
-no circle. The circles stay gray until Shift is held, then light up white.
+An assigned LFO that's switched off shows a boxed **off** over the dimmed
+list. Turn its knob to see the list while choosing another type. The box
+returns one second after the last turn or as soon as you hold Shift.
+Holding Shift dims all four lists and their highlights equally. Assigned
+headings brighten and empty headings stay dim.
 
-The display callback draws the fixed captions in `Labels.hpp`. It needs no
-additional display content. To change the labels, edit `tools/labels.swift`
-and regenerate the coverage spans on macOS with a local copy of Univers
-Next Pro Light. Keep the font outside the repository.
+The display callback draws captions and overlays from `Labels.hpp` and
+`Popup.hpp`. To change the graphics, edit the scripts below and regenerate
+the coverage spans on macOS with a local copy of Univers Next Pro Light.
+Keep the font outside the repository.
 
 ```sh
 xcrun swift tools/labels.swift /path/to/UniversNextPro-Light.otf > Labels.hpp
+xcrun swift tools/popup.swift /path/to/UniversNextPro-Light.otf > Popup.hpp
 ```
 
 Based on the Open-XY contributors’ Four LFOs capability. MIT licensed.

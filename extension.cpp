@@ -70,7 +70,7 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
         return assigned ? LfoEdit{A::Show, slot} : LfoEdit{A::Stay};
     }
     const u32 row = rowFor(bank, slot);
-    const u32 last = bank.aux ? 1 : 5;
+    const u32 last = rowCount(bank) - 1;
     if (input.steps < 0) {
         if (!row) {
             return {A::Stay};

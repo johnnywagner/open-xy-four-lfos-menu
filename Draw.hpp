@@ -4,23 +4,31 @@
 #include <opxy/extension/LfoPage.hpp>
 
 #include "Labels.hpp"
+#include "List.hpp"
+#include "Popup.hpp"
 
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
 /// Stock instrument IDs in selector order, after the empty row.
 constexpr u32 kTypes[] = {0, 1, 2, 3, 6};
-/// Label indices following the six instrument rows.
-constexpr u32 kAux = 6;
-constexpr u32 kNumbers = 7; ///< Four fixed number cells, left to right.
+constexpr u32 kTypeCount = sizeof(kTypes) / sizeof(*kTypes); ///< Instrument choices.
+constexpr u32 kAux = 1 + kTypeCount;  ///< Aux caption after the dash and instrument types.
+constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, left to right.
 constexpr u32 kTitles = kNumbers + 4; ///< Left-aligned column headings.
 static_assert(sizeof(kStarts) / sizeof(*kStarts) == kTitles + 4 + 1, "caption count");
+
+/// @return Total choices in a column, including the dash.
+constexpr u32 rowCount(const LfoBank& bank)
+{
+    return bank.aux ? 2u : 1 + kTypeCount;
+}
 
 /// @return Row zero for empty, or the selected type's one-based row.
 constexpr u32 rowFor(const LfoBank& bank, u32 slot)
 {
     if (bank.assigned & (1u << slot)) {
-        for (u32 i = 0; i < 5; ++i) {
+        for (u32 i = 0; i < rowCount(bank) - 1; ++i) {
             if (kTypes[i] == bank.type[slot]) {
                 return i + 1;
             }
@@ -74,75 +82,154 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
     }
 }
 
-/// @brief Fixed 14-pixel power indicator. A filled circle means on, a ring means bypass.
-/// @param c Menu canvas, already cleared to black.
-/// @param x Left edge of the circle.
-/// @param on Fill the center when enabled.
-/// @param shift Brighten either symbol while the encoder controls power.
-inline void powerIndicator(const LfoCanvas& c, u32 x, bool on, bool shift)
+/// Dot fills use the display header's grayscale steps. Encoder 1 keeps a
+/// white selection outline so the cursor remains visible against black.
+constexpr u8 kEncoderShade[] = {50, 75, 150, 205};
+constexpr u8 kShade[] = {205, kEncoderShade[1], kEncoderShade[2], kEncoderShade[3]};
+
+// The stock popup is centered at (240,110) on a 480 x 220 artboard.
+// A 61 x 41 pixel stroke footprint gives each 120 px column the same center.
+/// @return Y origin of a visible list line, in pixels.
+constexpr u32 rowY(u32 row)
 {
+    return kListTop + row * kRowHeight;
+}
+constexpr u32 kBoxTop = 90; ///< Top of the centered overlay, in pixels.
+/// @return X origin of a centered 61-pixel overlay in the given column.
+constexpr u32 boxLeft(u32 slot)
+{
+    return 120 * slot + 30;
+}
+
+/// Scale coverage after drawing, so strokes, backgrounds and ink get the
+/// same gain. Shift replaces the bypass gain, avoiding a second dimming pass.
+struct Tone {
+    const LfoCanvas& output;
+    u32 gain;
+    u32 overlay;
+    /// @brief Scale one rectangle. Reduce only its intersection with the popup.
+    static void write(void* p, u32 x, u32 y, u32 w, u32 h, u8 value)
+    {
+        const auto& t = *static_cast<Tone*>(p);
+        const u8 ink = u8((value * t.gain + 50) / 100);
+        const auto rect = [&](u32 left, u32 top, u32 right, u32 bottom, u8 shade) {
+            if (left < right && top < bottom) {
+                t.output.fill(t.output.context, left, top, right - left, bottom - top, shade);
+            }
+        };
+        const u32 x1 = x + w, y1 = y + h;
+        if (!t.overlay || x1 <= t.overlay || x >= t.overlay + 61 || y1 <= kBoxTop ||
+            y >= kBoxTop + 41) {
+            t.output.fill(t.output.context, x, y, w, h, ink);
+            return;
+        }
+        const u32 a = x < t.overlay ? t.overlay : x, b = x1 > t.overlay + 61 ? t.overlay + 61 : x1;
+        const u32 u = y < kBoxTop ? kBoxTop : y, v = y1 > kBoxTop + 41 ? kBoxTop + 41 : y1;
+        rect(x, y, x1, u, ink);
+        rect(x, v, x1, y1, ink);
+        rect(x, u, a, v, ink);
+        rect(b, u, x1, v, ink);
+        rect(a, u, b, v, u8((ink * 35 + 50) / 100));
+    }
+};
+/// The off caption and empty-slot X share one frame and the same background gain.
+inline void popup(const LfoCanvas& c, u32 x, u32 y, bool empty = false)
+{
+    for (const auto& s : kPopupFrame) {
+        c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
+    }
+    if (!empty) {
+        for (const auto& s : kOffCaption) {
+            c.fill(c.context, x + s.x, y + s.y, 1, s.height, s.alpha);
+        }
+        return;
+    }
+    // Two 2 px strokes at 45 degrees centered on pixel (30,20).
+    // Coverage depends on the distance to the nearer diagonal.
+    constexpr u8 ink[] = {205, 170, 18};
+    for (u32 v = 0; v < 21; ++v) {
+        for (u32 u = 0; u < 21; ++u) {
+            const u32 a = u < 10 ? 10 - u : u - 10, b = v < 10 ? 10 - v : v - 10;
+            const u32 d = a > b ? a - b : b - a;
+            if (d > 2 || a + b > 19) {
+                continue;
+            }
+            const u8 shade = a + b == 19 ? 85 : ink[d];
+            c.fill(c.context, x + 20 + u, y + 10 + v, 1, 1, shade);
+        }
+    }
+}
+/// The 14 px solid circle marks the encoder only.
+inline void encoderMark(const LfoCanvas& c, u32 slot)
+{
+    // Match the fixed circle centered at (100, 28) within each 120 px column.
+    const u32 x = slot * 120 + 93, center = 28;
     // One quadrant from the center out. Coverage is sampled on a 16 by 16 grid.
     constexpr u8 kDisc[7][7] = {
-        {255, 255, 255, 255, 255, 255, 217},
-        {255, 255, 255, 255, 255, 255, 179},
-        {255, 255, 255, 255, 255, 255, 101},
-        {255, 255, 255, 255, 255, 224,   9},
-        {255, 255, 255, 255, 245,  57,   0},
-        {255, 255, 255, 224,  57,   0,   0},
-        {217, 179, 101,   9,   0,   0,   0},
+        {255, 255, 255, 255, 255, 255, 217}, {255, 255, 255, 255, 255, 255, 179},
+        {255, 255, 255, 255, 255, 255, 101}, {255, 255, 255, 255, 255, 224, 9},
+        {255, 255, 255, 255, 245, 57, 0},    {255, 255, 255, 224, 57, 0, 0},
+        {217, 179, 101, 9, 0, 0, 0},
     };
-    constexpr u8 kRingCenter[5][5] = {
-        {0,  0,   0,   0,   8},
-        {0,  0,   0,   0,  62},
-        {0,  0,   0,   0, 174},
-        {0,  0,   0, 115, 255},
-        {8, 62, 174, 255, 245},
-    };
-    const u32 level = shift ? 255 : 104;
+
     for (u32 i = 0; i < 7; ++i) {
         for (u32 j = 0; j < 7; ++j) {
-            const u32 coverage = !on && i < 5 && j < 5 ? kRingCenter[i][j] : kDisc[i][j];
+            const u32 coverage = kDisc[i][j];
             if (coverage) {
-                const u8 ink = u8((level * coverage + 127) / 255);
-                c.fill(c.context, x + 6 - i, 27 - j, 1, 1, ink);
-                c.fill(c.context, x + 7 + i, 27 - j, 1, 1, ink);
-                c.fill(c.context, x + 6 - i, 28 + j, 1, 1, ink);
-                c.fill(c.context, x + 7 + i, 28 + j, 1, 1, ink);
+                const u8 ink = u8((kEncoderShade[slot] * coverage + 127) / 255);
+                c.fill(c.context, x + 6 - i, center - 1 - j, 1, 1, ink);
+                c.fill(c.context, x + 7 + i, center - 1 - j, 1, 1, ink);
+                c.fill(c.context, x + 6 - i, center + j, 1, 1, ink);
+                c.fill(c.context, x + 7 + i, center + j, 1, 1, ink);
             }
         }
     }
 }
 
-/// @brief A 120-pixel column per encoder. All choices fit without scrolling.
+/// Empty slots and the dash row match the dimmest list level.
+constexpr u32 kDashGain = 33;
+/// @return Column brightness as a percentage, with no cumulative dimming.
+constexpr u32 menuGain(bool shift, bool assigned, bool active)
+{
+    return shift || !assigned ? kDashGain : active ? 100u : 50u;
+}
+/// @brief Render a 120-pixel column per encoder using only this frame.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
-    // Outline, middle gray, light gray, white in hardware order.
-    constexpr u8 kShade[] = {205, 75, 150, 205};
     c.fill(c.context, 0, 0, 480, 222, 0);
+    Tone inactive{c, kDashGain, 0};
+    const LfoCanvas dash{&inactive, Tone::write};
+    const u32 rows = rowCount(bank);
     for (u32 i = 0; i < 4; ++i) {
-        const u32 left = 7 + i * 120;
-        const bool on = bank.enabled & (1u << i);
-        const u8 text = on ? 198 : 99;
-        const u8 highlight = on ? kShade[i] : (kShade[i] + 1) / 2;
-        label(c, left + 5, 20, kTitles + i, on ? 205 : 103, 0);
-        if (bank.assigned & (1u << i)) {
-            powerIndicator(c, left + 86, on, bank.shift);
-        }
-        const u32 selected = rowFor(bank, i);
-        for (u32 row = 0; row < (bank.aux ? 2u : 6u); ++row) {
-            const u32 y = 50 + row * 20;
-            const u32 caption = bank.aux && row ? kAux : row;
-            const u32 labelTop = y + (row ? 2 : 0);
-            if (selected != row) {
-                label(c, left + 5, labelTop, caption, text, 0);
-            } else if (!i) {
-                outline(c, left, y, highlight);
-                label(c, left + 5, labelTop, caption, highlight, 0);
+        const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
+        const bool on = selected && (bank.enabled & bit);
+        const bool recent = bank.feedback & bit;
+        const bool empty = !selected && recent;
+        const bool box = empty || (selected && !on && !recent);
+        Tone tone{c, menuGain(bank.shift, selected != 0, on), box ? boxLeft(i) : 0u};
+        const LfoCanvas shaded{&tone, Tone::write};
+        const auto& paper = tone.gain == 100 ? c : shaded;
+        const bool brightTitle = bank.shift && selected != 0;
+        label(brightTitle ? c : paper, left + 5, 20, kTitles + i, 205, 0);
+        encoderMark(selected ? c : dash, i);
+        const auto window = listWindow(rows, selected);
+        for (u32 line = 0; line < window.count; ++line) {
+            const u32 r = window.first + line;
+            const u32 y = rowY(line), id = bank.aux && r ? kAux : r, top = y + (r ? 2 : 0);
+            if (r != selected) {
+                label(r ? paper : dash, left + 5, top, id, 198, 0);
             } else {
-                cursor(c, left, y, 105, highlight);
-                const u8 ink = i == 1 ? (on ? 205 : 103) : (on ? 20 : 10);
-                label(c, left + 5, labelTop, caption, ink, highlight);
+                if (i) {
+                    cursor(paper, left, y, 105, kShade[i]);
+                } else {
+                    outline(paper, left, y, kShade[i]);
+                }
+                label(paper, left + 5, top, id, i < 2 ? 205 : 20, i ? kShade[i] : 0);
             }
+        }
+        scrollbar(paper, left + 108, rows, window);
+        if (box) {
+            popup(c, boxLeft(i), kBoxTop, empty);
         }
     }
 }
