@@ -58,16 +58,19 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
     }
     const u32 bit = 1u << slot;
     const bool assigned = bank.assigned & bit;
+    if (!input.steps) {
+        if (!assigned) {
+            return {A::Stay};
+        }
+        return {input.shift ? A::Show : A::Toggle, slot};
+    }
     if (input.shift) {
         // A repeated turn in the same direction must not flip the switch again.
         const bool on = bank.enabled & bit;
-        if (!assigned || (input.steps && (input.steps > 0) == on)) {
+        if (!assigned || (input.steps > 0) == on) {
             return {A::Stay};
         }
         return {A::Toggle, slot};
-    }
-    if (!input.steps) {
-        return assigned ? LfoEdit{A::Show, slot} : LfoEdit{A::Stay};
     }
     const u32 row = rowFor(bank, slot);
     const u32 last = rowCount(bank) - 1;

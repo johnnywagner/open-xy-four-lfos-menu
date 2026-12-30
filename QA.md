@@ -16,10 +16,11 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    The next three selections should have medium gray, light gray and off-white fills.
 2. Try every knob. Check the dash at the top, the five instrument types,
    the limits at each end and one step per turn. Listen for the correct type.
-3. Set a nonzero amount and rate. Shift-click the knob and release Shift.
-   Check for a centered boxed **off** over the dimmed text and selection.
-   Only this modulation should stop. Shift-click again and check it resumes
-   unchanged. Shift-turn left twice to switch off and right twice to resume.
+3. Set a nonzero amount and rate. In the bank, click the knob without Shift.
+   The bank should stay open with a centered boxed **off** over the dimmed
+   text and selection. Only this modulation should stop. Click again and
+   check it resumes unchanged. Shift-turn left twice to switch off and
+   right twice to resume.
    Switch off again and turn the knob without Shift. Confirm the type changes
    while modulation stays off. The box should disappear until a second after
    the last turn. Try two knobs at once and check the delays independently.
@@ -36,8 +37,11 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    visits it. Its unselected number should appear brighter than an empty
    number and dimmer than an active number. Switch all assigned LFOs off
    and repeat the cycle. Test all four slots. Check the bottom of each stock page for overlap.
-5. Click a bypassed column and edit it. Reduce the assigned set to one and
-   confirm the number row disappears and stock M4 toggles the remaining LFO.
+5. Shift-click a bypassed LFO and check its M4 editor opens with the LFO
+   still off. Repeat with an active LFO and check it stays on. Release Shift
+   and the knob in both orders and check that no extra toggle occurs.
+   Reduce the assigned set to one and confirm the number row disappears
+   and stock M4 toggles the remaining LFO.
    Clear the last slot. Close the menu and press M4 both on and off the LFO
    page. Expect stock operation with no selector or number row. Open the
    menu with Shift + M4 and add a new slot.

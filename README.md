@@ -12,12 +12,14 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   it on. Changing an assigned type resets its controls and keeps its on/off
   state. Instruments offer Tremolo, Value, Random, Element and Duck. Aux
   tracks use their own stock oscillator and routing.
-- **Shift + click** switches an assigned LFO off or on without losing its
-  controls. Alternatively, hold Shift and turn left for off or right for on.
+- **Click** a knob to switch its LFO off or on. The bank stays open and
+  keeps the LFO's settings. You can also hold Shift and turn left for off
+  or right for on.
   Further turns in the same direction have no effect. Bypassed slots stay
   in the rotation and their columns dim. The **–** at the top removes a
   slot and clears its controls. Sequencer locks stay with the slot number.
-- **Click** an assigned column to open its editor, even when switched off.
+- **Shift + click** a knob to open its LFO's M4 editor. A bypassed LFO
+  stays off when you open it.
   Clicking an empty column with or without Shift flashes a boxed X for 440 ms.
   Press **M4** to leave the menu. If the current slot was removed, this
   opens the next assigned slot, if any.

@@ -140,8 +140,14 @@ int main()
                 bank.menu = true;
                 CHECK(control(bank, {4, 0, false}).action == (pool && empty ? A::Show : A::Close));
                 const bool on = mask & (1u << front);
-                CHECK(control(bank, {front, 0, false}).action == (empty ? A::Stay : A::Show));
-                CHECK(control(bank, {front, 0, true}).action == (empty ? A::Stay : A::Toggle));
+                for (u32 slot = 0; slot < 4; ++slot) {
+                    const bool assigned = pool & (1u << slot);
+                    const auto click = control(bank, {slot, 0, false});
+                    const auto shiftClick = control(bank, {slot, 0, true});
+                    CHECK(click.action == (assigned ? A::Toggle : A::Stay));
+                    CHECK(shiftClick.action == (assigned ? A::Show : A::Stay));
+                    if (assigned) CHECK(click.slot == slot && shiftClick.slot == slot);
+                }
                 for (i32 steps = -2; steps <= 2; ++steps) {
                     if (!steps) continue;
                     const auto edit = control(bank, {front, steps, true});
@@ -152,6 +158,8 @@ int main()
                     }
                 }
                 bank.menu = false;
+                CHECK(control(bank, {front, 0, false}).action == A::Stock);
+                CHECK(control(bank, {front, 0, true}).action == A::Stock);
             }
         }
     }
@@ -232,10 +240,10 @@ int main()
                 bank.type[i] = turn.type;
                 bank.assigned |= bit;
                 bank.enabled |= bit;
-                const auto press = control(bank, {i, 0, false});
-                CHECK(press.action == A::Show && press.slot == i);
-                const auto toggle = control(bank, {i, 0, true});
+                const auto toggle = control(bank, {i, 0, false});
                 CHECK(toggle.action == A::Toggle && toggle.slot == i);
+                const auto open = control(bank, {i, 0, true});
+                CHECK(open.action == A::Show && open.slot == i);
                 draw(bank, canvas);
                 const u32 x = 7 + i * 120;
                 const auto view = listWindow(rows, r + 1);
