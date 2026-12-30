@@ -91,10 +91,10 @@ Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.
 
 The OP-XY renders the small **lfo** heading as a stock parameter label
-aligned with the left edge of the number box. Its gray is slightly darker
-than the resting parameter labels and stays fixed as you turn the knobs.
-The GUI prepares it once on first use and reuses it across all six pages.
-Older loader bases without native caption support omit this heading.
+aligned with the left edge of the number box. It keeps the resting gray
+of the parameter labels while you turn the knobs. The GUI prepares it
+once on first use and reuses it across all six pages. Older loader
+bases without native caption support omit this heading.
 The menu captions, numbers and overlays use `Labels.hpp` and `Popup.hpp`.
 The label generator reads the instrument IDs and captions
 together from the SDK factory catalog's `lfo_types` array. When a new SDK
