@@ -12,7 +12,7 @@ namespace extensions {
 namespace lfo_bank {
 constexpr u32 kTypeCount = sizeof(kTypes) / sizeof(*kTypes); ///< Instrument choices.
 constexpr u32 kAux = 1 + kTypeCount;  ///< Aux caption after the dash and instrument types.
-constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, left to right.
+constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, top to bottom.
 constexpr u32 kTitles = kNumbers + 4; ///< Left-aligned column headings.
 static_assert(sizeof(kStarts) / sizeof(*kStarts) == kTitles + 4 + 1, "caption count");
 
@@ -72,22 +72,22 @@ constexpr u32 rowFor(const LfoBank& bank, u32 slot)
     return 0;
 }
 
-/// @brief Browser cursor, 20 pixels high with antialiased 2.5-pixel corners.
-inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level)
+/// @brief Browser cursor or editor number box with antialiased 2.5-pixel corners.
+inline void cursor(const LfoCanvas& c, u32 x, u32 y, u32 width, u8 level, u32 height = kRowHeight)
 {
-    c.fill(c.context, x + 3, y, width - 6, 20, level);
+    c.fill(c.context, x + 3, y, width - 6, height, level);
     constexpr u32 kCoverage[] = {35, 196, 252};
     for (u32 i = 0; i < 3; ++i) {
         const u8 edge = u8((kCoverage[i] * level + 128) >> 8);
         for (u32 side = 0; side < 2; ++side) {
             const u32 col = side ? x + width - 1 - i : x + i;
             c.fill(c.context, col, y, 1, 1, edge);
-            c.fill(c.context, col, y + 19, 1, 1, edge);
-            c.fill(c.context, col, y + 1, 1, 18, level);
+            c.fill(c.context, col, y + height - 1, 1, 1, edge);
+            c.fill(c.context, col, y + 1, 1, height - 2, level);
             if (!i) {
                 const u8 corner = u8((196 * level + 128) >> 8);
                 c.fill(c.context, col, y + 1, 1, 1, corner);
-                c.fill(c.context, col, y + 18, 1, 1, corner);
+                c.fill(c.context, col, y + height - 2, 1, 1, corner);
             }
         }
     }
@@ -276,7 +276,26 @@ constexpr u32 menuGain(bool shift, bool assigned, bool active)
 {
     return shift || !assigned ? kDashGain : active ? 100u : 50u;
 }
-/// @brief Render a 120-pixel column per encoder using only this frame.
+/// Display task only. Track how much of the list is revealed in each column.
+inline u8 revealed[4]{};
+
+/// @return Opacity of the off box in percent. Never skip straight from a
+/// revealed list to a solid box if the controller ran ahead of the display.
+inline u32 offOpacity(const LfoBank& bank, u32 slot, bool bypassed)
+{
+    u32 level = 0;
+    if (bypassed && !bank.shift) {
+        level = lfoFeedbackLevel(bank, slot);
+        constexpr u32 kMaxStep = 17; // One sixth of full strength, rounded up.
+        if (revealed[slot] > level + kMaxStep) {
+            level = revealed[slot] - kMaxStep;
+        }
+    }
+    revealed[slot] = u8(level);
+    return bypassed ? 100 - level : 0;
+}
+
+/// @brief Render a 120-pixel column per encoder.
 inline void menu(const LfoBank& bank, const LfoCanvas& c)
 {
     c.fill(c.context, 0, 0, 480, kDisplayHeight, 0);
@@ -289,7 +308,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
         const u32 left = 7 + i * 120, bit = 1u << i, selected = rowFor(bank, i);
         const bool on = selected && (bank.enabled & bit);
         const bool empty = !selected && (bank.feedback & bit);
-        const u32 opacity = selected && !on ? 100 - lfoFeedbackLevel(bank, i) : 0;
+        const u32 opacity = offOpacity(bank, i, selected && !on);
         const bool box = empty || opacity == 100;
         Tone tone{c, menuGain(bank.shift, selected != 0, on),
                   empty || opacity ? boxLeft(i) : 0u, empty ? 100u : opacity};
@@ -331,31 +350,34 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
     }
 }
 
-/// @brief Draw only in the lower right of the editor, or replace it with the full selector.
+/// @brief Draw in the editor's right margin, or replace it with the full selector.
 inline void draw(const LfoBank& bank, const LfoCanvas& c)
 {
     if (bank.menu) {
         menu(bank, c);
         return;
     }
-    if constexpr (kScrolling) {
-        for (u32 i = 0; i < 4; ++i) {
+    for (u32 i = 0; i < 4; ++i) {
+        revealed[i] = 0;
+        if constexpr (kScrolling) {
             motion(i) = {};
         }
     }
     if (!(bank.assigned & (bank.assigned - 1))) {
         return;
     }
-    c.fill(c.context, 388, 193, 90, 24, 0);
+    // Mirror the original Four LFOs centers across the display, with the same 30 px pitch.
+    constexpr u32 x = 450 - kNumberSize / 2;
+    static_assert(kNumberSize < 30, "leave a gap between adjacent page numbers");
     for (u32 i = 0; i < 4; ++i) {
-        const u32 x = 390 + i * 22;
+        const u32 y = 66 + i * 30 - kNumberSize / 2;
         if (i == bank.selected) {
-            cursor(c, x, 195, 20, kOffWhite);
-            label(c, x, 195, kNumbers + i, kDarkInk, kOffWhite);
+            cursor(c, x, y, kNumberSize, kOffWhite, kNumberSize);
+            label(c, x, y, kNumbers + i, kDarkInk, kOffWhite);
         } else {
             const u32 bit = 1u << i;
             const u8 ink = (bank.enabled & bit) ? kOffWhite : ((bank.assigned & bit) ? 110 : 50);
-            label(c, x, 195, kNumbers + i, ink, 0);
+            label(c, x, y, kNumbers + i, ink, 0);
         }
     }
 }

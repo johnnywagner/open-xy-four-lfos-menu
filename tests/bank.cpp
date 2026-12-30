@@ -103,21 +103,30 @@ int main()
                 } else {
                     CHECK(m4.action == A::Stock);
                 }
+                // The stock page is rendered afresh before the editor overlay.
+                fill(nullptr, 0, 0, 480, 222, 0);
                 writes = 0;
                 draw(bank, canvas);
                 CHECK((writes > 0) == many);
                 if (many) {
+                    for (u32 y = 0; y < 222; ++y) {
+                        for (u32 x = 0; x < 480; ++x) {
+                            if (image[y][x]) {
+                                CHECK(x >= 437 && x < 463 && y >= 53 && y < 169);
+                                CHECK((y - 53) % 30 < 26);
+                            }
+                        }
+                    }
                     for (u32 i = 0; i < 4; ++i) {
-                        const u32 x = 390 + 22 * i;
-                        CHECK(image[205][x] == (i == front ? 205 : 0));
-                        CHECK(image[195][x] == (i == front ? 28 : 0));
-                        CHECK(!image[194][x] && !image[215][x] && !image[205][x + 20]);
-                        CHECK(image[196][x + 10] == (i == front ? 205 : 0));
-                        CHECK(image[213][x + 10] == (i == front ? 205 : 0));
+                        const u32 x = 437, top = 53 + 30 * i;
+                        CHECK(image[top + 13][x] == (i == front ? 205 : 0));
+                        CHECK(image[top][x] == (i == front ? 28 : 0));
+                        CHECK(image[top + 1][x + 13] == (i == front ? 205 : 0));
+                        CHECK(image[top + 24][x + 13] == (i == front ? 205 : 0));
                         if (i != front) {
                             u32 peak = 0;
-                            for (u32 y = 195; y < 215; ++y) {
-                                for (u32 j = x; j < x + 20; ++j) {
+                            for (u32 y = top; y < top + 26; ++y) {
+                                for (u32 j = x; j < x + 26; ++j) {
                                     if (image[y][j] > peak) peak = image[y][j];
                                 }
                             }
@@ -129,7 +138,7 @@ int main()
                                 const auto& s = kInk[j];
                                 const u32 a = s.alpha + (s.alpha >> 7);
                                 const u32 expectedInk = (20 * a + 205 * (256 - a) + 128) >> 8;
-                                CHECK(image[195 + s.y][x + s.x] == expectedInk);
+                                CHECK(image[top + s.y][x + s.x] == expectedInk);
                             }
                         }
                     }
@@ -220,12 +229,13 @@ int main()
         CHECK(kStarts[id + 1] > kStarts[id]);
         for (u32 j = kStarts[id]; j < kStarts[id + 1]; ++j) {
             const Span& span = kInk[j];
-            CHECK(span.alpha && span.height && span.y + span.height <= 20);
+            const bool number = id >= kNumbers && id < kTitles;
+            CHECK(span.alpha && span.height && span.y + span.height <= (number ? 26 : 20));
             if (id && id < kAux) {
                 CHECK(span.y + span.height + kInset <= kRowHeight);
                 if (j > kStarts[id]) CHECK(span.x >= kInk[j - 1].x);
             } else {
-                CHECK(span.x < ((id >= kNumbers && id < kTitles) ? 20 : 95));
+                CHECK(span.x < (number ? 26 : 95));
             }
         }
         if (captionWidth(id) > kLabelWidth) {
@@ -360,6 +370,32 @@ int main()
             bank.assigned &= ~bit;
         }
     }
+    // If no intermediate timer updates reach the display, the box still
+    // takes six separate draws to return. A new turn or Shift takes priority.
+    bank = {0, 3, 0, {}, false, true, true, false};
+    bank.feedback = 1;
+    draw(bank, canvas);
+    const u32 hidden = image[90][60];
+    u32 previous = hidden;
+    bank.feedback = 0;
+    for (u32 frame = 1; frame <= 6; ++frame) {
+        draw(bank, canvas);
+        const u32 current = image[90][60];
+        CHECK(current > previous && (current == 125) == (frame == 6));
+        CHECK(image[90][180] == 125);
+        previous = current;
+    }
+    bank.feedback = 1;
+    draw(bank, canvas);
+    bank.feedback = 0;
+    draw(bank, canvas);
+    CHECK(image[90][60] > hidden && image[90][60] < 125);
+    bank.feedback = 1;
+    draw(bank, canvas);
+    CHECK(image[90][60] == hidden);
+    bank.shift = true;
+    draw(bank, canvas);
+    CHECK(image[90][60] == 125);
     CHECK(!outside && !tooBright);
     return 0;
 }

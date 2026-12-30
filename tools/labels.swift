@@ -1,4 +1,4 @@
-// Render the fixed menu captions and number strip for the pixel overlay.
+// Render the menu captions and the right-hand M4 page numbers.
 // Run on macOS with a local copy of the display typeface. See README.md.
 import Foundation
 import CoreText
@@ -25,26 +25,28 @@ precondition(types.allSatisfy { !$0.type.isEmpty && !$0.type.contains(where: { $
              "LFO captions must occupy one line")
 
 let font = CTFontCreateWithGraphicsFont(face, 20, nil, nil)
+let numberSize = 26
+let numberFont = CTFontCreateWithGraphicsFont(face, CGFloat(numberSize), nil, nil)
 let choices = ["-"] + types.map { $0.type } + ["aux"]
 let numbers = ["1", "2", "3", "4"]
 let captions = choices + numbers + ["lfo 1", "lfo 2", "lfo 3", "lfo 4"]
-let height = 20
 var maxX = 0
 var index = [0]
 var spans = [String]()
 for (i, text) in captions.enumerated() {
+    let digit = (choices.count..<(choices.count + numbers.count)).contains(i)
+    let height = digit ? numberSize : 20
     let attributes: [NSAttributedString.Key: Any] = [
-        .init(kCTFontAttributeName as String): font,
+        .init(kCTFontAttributeName as String): digit ? numberFont : font,
         .init(kCTForegroundColorFromContextAttributeName as String): true
     ]
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-    let digit = (choices.count..<(choices.count + numbers.count)).contains(i)
     let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
     let instrument = (1...types.count).contains(i)
-    precondition(advance < 65530 && (instrument || advance < (digit ? 20 : 96)))
+    precondition(advance < 65530 && (instrument || advance < (digit ? Double(numberSize) : 96)))
     let width = instrument ? max(96, Int(ceil(advance)) + 4) : 96
-    let cell = digit ? 20 : width
-    let left = digit ? (20.0 - advance) / 2 : 0.0
+    let cell = digit ? numberSize : width
+    let left = digit ? (Double(numberSize) - advance) / 2 : 0.0
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                             bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
                             bitmapInfo: CGImageAlphaInfo.none.rawValue)!
@@ -55,7 +57,7 @@ for (i, text) in captions.enumerated() {
     context.setShouldSubpixelPositionFonts(true)
     context.setFillColor(gray: 1, alpha: 1)
     // Stock browser baseline is 15 pixels down. Center the digits optically.
-    context.textPosition = CGPoint(x: left, y: digit ? 3 : 5)
+    context.textPosition = CGPoint(x: left, y: digit ? 4 : 5)
     CTLineDraw(line, context)
     let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
     for x in 0..<cell {
@@ -86,7 +88,9 @@ namespace extensions {
 namespace lfo_bank {
 /// Instrument IDs in caption order, between the dash and Aux.
 constexpr u32 kTypes[] = {\(ids.map(String.init).joined(separator: ", "))};
-/// One vertical run of equal coverage in a 20-pixel row.
+/// Width and height of each M4 page number cell in pixels.
+constexpr u32 kNumberSize = \(numberSize);
+/// One vertical run of equal coverage in a caption.
 struct Span {
     \(maxX > 255 ? "u16" : "u8") x;       ///< Horizontal pixel offset.
     u8 y;       ///< First row covered.

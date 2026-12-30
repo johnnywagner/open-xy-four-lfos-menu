@@ -20,13 +20,16 @@ The SDK provides the same audio engine, pattern storage and lock exchange for bo
   slot and clears its controls. Sequencer locks stay with the slot number.
 - **Click** a knob to open its LFO's M4 editor. A bypassed LFO
   stays off when you open it.
-  Clicking an empty column with or without Shift flashes a boxed X for 440 ms.
+  Clicking an empty column, Shift-turning it either way or turning left
+  past the dash flashes a boxed X for 440 ms. A plain turn right assigns
+  the first type.
   Press **M4** to leave the menu. If the current slot was removed, this
   opens the next assigned slot, if any.
 - Press **M4** to enter the editor. With zero or one assigned LFO, stock
   handles the usual M4 tap. With two or more assigned, each additional
-  press cycles through them in order, including ones switched off. Only
-  empty slots are skipped. The number strip appears only when cycling.
+  press cycles through them in order, even while you hold notes or chords.
+  The cycle includes switched-off slots and skips empty ones. The four
+  numbers appear down the right side only when cycling.
   The rounded off-white box marks the current editor. Active numbers
   use the same off-white as the stock LFO page. Bypassed slots appear
   gray and empty slots have the faintest numbers.
@@ -71,7 +74,8 @@ column dims everything, including its dot.
 
 An assigned LFO that's switched off shows a boxed **off** over the dimmed
 list. Turn its knob to see the list while choosing another type. The box
-stays hidden for 350 ms after the last turn, then fades in over 150 ms.
+stays hidden for 200 ms after the last turn, then fades in over 300 ms.
+If the display falls behind, the fade takes at least six draws to finish.
 Each knob has its own timer. Holding Shift restores the box immediately.
 Holding Shift dims all four lists and their highlights equally. Assigned
 headings brighten and empty headings stay dim.

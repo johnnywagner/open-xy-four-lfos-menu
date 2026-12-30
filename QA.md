@@ -28,28 +28,35 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    switch off and right twice to resume.
    Switch off again and turn the knob without Shift. Confirm the type changes
    while modulation stays off. The box should disappear, stay hidden for
-   350 ms after the last turn and fade back in over 150 ms. Turn again
+   200 ms after the last turn and fade back in over about 300 ms. Watch
+   for intermediate shades even while playing a busy project. Turn again
    during the fade and check it clears immediately. Try two knobs at once
    and check that each box returns independently.
    Hold Shift. The boxes should return immediately, the lists and selections
    should dim equally and all assigned headings should be bright.
    Select the dash and check the entire column, including the dot, stays dim
-   with Shift held. Click with and without Shift. Each press should show a
-   boxed X for about 440 ms and leave the slot empty. Reassign it and verify
-   it starts on.
-4. Use slots 1 and 3, then 2 and 4. Check the wrap and the number box just
-   above M4. Compare the box and active numbers to the stock LFO graphics.
+   with Shift held. Turning onto the dash should clear the slot quietly.
+   Try another turn left, Shift-turn either direction and click with and
+   without Shift. Each should show a boxed X for about 440 ms and leave the
+   slot empty. Turn right without Shift while the X is showing. Check that
+   it clears immediately and the first type starts on.
+4. Use slots 1 and 3, then 2 and 4. Hold a note and press M4 repeatedly,
+   then try a chord. Check that M4 cycles and wraps once per press, without
+   changing power or interrupting notes. Release M4 and the notes in both
+   orders. Try Shift + M4 while holding notes. Check the numbers run from
+   1 to 4 down the right margin. Compare the box and active numbers to the stock LFO graphics.
    They should share the same off-white with no brighter fringe around the
    dark digit. Check for stray dots on the left. Switch slot 3 off and confirm M4 still
    visits it. Its unselected number should appear brighter than an empty
    number and dimmer than an active number. Switch all assigned LFOs off
-   and repeat the cycle. Test all four slots. Check the bottom of each stock page for overlap.
+   and repeat the cycle. Test all four slots. Check the right side of every
+   instrument and Aux editor for overlap and the bottom for stray numbers.
 5. Click a bypassed LFO and check its M4 editor opens with the LFO
    still off. Repeat with an active LFO and check it stays on.
-   Reduce the assigned set to one and confirm the number row disappears
-   and stock M4 toggles the remaining LFO.
+   Reduce the assigned set to one and confirm the numbers disappear
+   and stock M4 toggles the remaining LFO, including while playing notes.
    Clear the last slot. Close the menu and press M4 both on and off the LFO
-   page. Expect stock operation with no selector or number row. Open the
+   page. Expect stock operation with no selector or numbers. Open the
    menu with Shift + M4 and add a new slot.
 6. Check FX I, FX II and a shared Aux page. Confirm the Aux choice and
    destination controls. Verify that a controller with its own M4 stays in charge.
