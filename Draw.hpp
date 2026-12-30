@@ -74,7 +74,7 @@ inline void label(const LfoCanvas& c, u32 x, u32 y, u32 id, u8 ink, u8 paper)
     }
 }
 
-/// @brief Two-position switch with a square tab and a two-pixel inset.
+/// @brief Two-position switch with a square tab flush against the track edges.
 /// @param c Menu canvas with the black background already drawn.
 /// @param x Left edge of the 28-pixel slot.
 /// @param on Right for on, left for bypass.
@@ -83,19 +83,14 @@ inline void powerSwitch(const LfoCanvas& c, u32 x, bool on, bool shift)
 {
     const u8 track = shift ? 220 : (on ? 75 : 50);
     const u8 tab = shift ? 20 : (on ? 205 : 125);
-    // Soften just the corner pixel on each rectangle.
-    const auto box = [&](u32 left, u32 top, u32 width, u32 height, u8 ink, u8 base) {
-        c.fill(c.context, left + 1, top, width - 2, height, ink);
-        const u8 corner = u8((3 * ink + 5 * base) / 8);
-        for (u32 side = 0; side < 2; ++side) {
-            const u32 col = left + side * (width - 1);
-            c.fill(c.context, col, top, 1, 1, corner);
-            c.fill(c.context, col, top + 1, 1, height - 2, ink);
-            c.fill(c.context, col, top + height - 1, 1, 1, corner);
-        }
-    };
-    box(x, 21, 28, 14, track, 0);
-    box(x + (on ? 16 : 2), 23, 10, 10, tab, track);
+    // The two halves meet edge to edge. Soften only the four outer corners.
+    for (u32 side = 0; side < 2; ++side) {
+        const u8 ink = (side == u32(on)) ? tab : track;
+        c.fill(c.context, x + 14 * side, 21, 14, 14, ink);
+        const u32 edge = x + 27 * side;
+        c.fill(c.context, edge, 21, 1, 1, 3 * ink / 8);
+        c.fill(c.context, edge, 34, 1, 1, 3 * ink / 8);
+    }
 }
 
 /// @brief A 120-pixel column per encoder. All choices fit without scrolling.

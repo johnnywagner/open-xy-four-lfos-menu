@@ -17,7 +17,8 @@ Record the OS hash, extension commit, SDK commit and build layout for each run.
    Hold Shift without moving any knobs. The track should brighten and the
    square tab should darken in place until release. Turn left twice to
    switch off and right twice to resume. Check the tab is on the left
-   when off and the right when on.
+   when off and the right when on. It should fill half the switch with
+   no gap along the top, bottom or outside edge.
    Confirm the type and settings stay put and that empty slots ignore Shift.
    Select the dash and confirm the slot no longer cycles.
 4. Use slots 1 and 3, then 2 and 4. Check the wrap, the white number box just
