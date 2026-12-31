@@ -60,8 +60,11 @@ that combination as empty.
 
 ## Development
 
-Use the matching Open-XY SDK with the experimental `lfoPage` interface
-and the `lfoFeedbackLevel` and `lfoParameterCaption` helpers. From the SDK checkout
+Use the matching Open-XY SDK with the three-callback `lfoPage` interface.
+The controller chooses edits, factory defaults and the empty-entry slot.
+`Feedback.hpp` tracks warning times, off fades and heading highlights,
+then packs all four columns into the 28 bits supplied to the display.
+The controller and display share no writable menu state. From the SDK checkout
 with this repository next to it, run
 
 ```sh
@@ -70,7 +73,8 @@ python3 sdk.py test --extension ../open-xy-four-lfos-menu
 
 In a native build, replace the Four LFOs extension path with
 `--extension ../open-xy-four-lfos-menu`. For a loadable build, the file requires
-loader interface 1.9 with LFO page support. See [QA.md](QA.md) before testing.
+loader interface 1.9 with the three-callback editor. Rebuild the base and
+extension together when upgrading from the two-callback development build. See [QA.md](QA.md) before testing.
 
 ## Display
 
@@ -107,12 +111,11 @@ enter M4 or leave the menu. Cycle to another LFO with M4 to light
 the heading for one second. It fades back to the resting parameter gray
 over half a second. Each cycle restarts the highlight. Turning a knob
 still lights only its own label. The GUI prepares the heading once and
-reuses it across all six pages. Older loader bases without native caption
-support omit this heading.
+reuses it across all six pages. The native renderer uses the same text and spacing on all six pages.
 The menu captions, numbers and overlays use `Labels.hpp` and `Popup.hpp`.
 The label generator reads the instrument IDs and captions
 together from the SDK factory catalog's `lfo_types` array. When a new SDK
-adds types, regenerate the header and rebuild. Ordinary builds use the
+adds types, regenerate the header, update the defaults in `extension.cpp` and rebuild. Ordinary builds use the
 checked-in headers. Only the native heading uses the device's own font at runtime.
 Keep the font outside the repository.
 

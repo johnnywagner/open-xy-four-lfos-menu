@@ -1,7 +1,10 @@
 # Four LFOs + Menu device check
 
 The host tests cover gestures, all 81 empty, bypassed and active combinations, the two page layouts and
-drawing bounds. The device checks below are pending. Use backed-up test projects.
+drawing bounds. The frame tests check both packed layouts, independent timers,
+wraparound and cycling. Compare this revision with v0.1.3 on the same screen
+and project. Start with the heading, off fade and empty clicks. The device
+checks below are pending. Use backed-up test projects.
 Record the OS hash, extension commit, SDK commit and build layout for each run.
 
 1. Start on M1, press Shift + M4 and release both keys in each order. Confirm

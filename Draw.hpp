@@ -3,6 +3,7 @@
 #pragma once
 #include <opxy/extension/LfoPage.hpp>
 
+#include "Feedback.hpp"
 #include "Labels.hpp"
 #include "List.hpp"
 #include "Popup.hpp"
@@ -10,6 +11,7 @@
 namespace opxy {
 namespace extensions {
 namespace lfo_bank {
+constexpr u32 kNumberLeft = 450 - kNumberSize / 2; ///< Align native caption and page numbers.
 constexpr u32 kTypeCount = sizeof(kTypes) / sizeof(*kTypes); ///< Instrument choices.
 constexpr u32 kAux = 1 + kTypeCount;  ///< Aux caption after the dash and instrument types.
 constexpr u32 kNumbers = kAux + 1;    ///< Four fixed number cells, top to bottom.
@@ -380,7 +382,7 @@ inline CursorMotion cursors[4]{};
 
 /// @return Opacity of the off box in percent. Never skip straight from a
 /// revealed list to a solid box if the controller ran ahead of the display.
-inline u32 offOpacity(const LfoBank& bank, u32 slot, bool bypassed)
+inline u32 offOpacity(const Frame& bank, u32 slot, bool bypassed)
 {
     u32 level = 0;
     if (bypassed && !bank.shift) {
@@ -395,7 +397,7 @@ inline u32 offOpacity(const LfoBank& bank, u32 slot, bool bypassed)
 }
 
 /// @brief Render a 120-pixel column per encoder.
-inline void menu(const LfoBank& bank, const LfoCanvas& c)
+inline void menu(const Frame& bank, const LfoCanvas& c)
 {
     c.fill(c.context, 0, 0, 480, kDisplayHeight, 0);
     Tone inactive{c, kDashGain, 0};
@@ -457,7 +459,7 @@ inline void menu(const LfoBank& bank, const LfoCanvas& c)
 }
 
 /// @brief Draw in the editor's right margin, or replace it with the full selector.
-inline void draw(const LfoBank& bank, const LfoCanvas& c)
+inline void draw(const Frame& bank, const LfoCanvas& c)
 {
     if (bank.menu) {
         menu(bank, c);
@@ -474,10 +476,12 @@ inline void draw(const LfoBank& bank, const LfoCanvas& c)
         return;
     }
     // Mirror the original Four LFOs centers across the display, with the same 30 px pitch.
-    constexpr u32 x = 450 - kNumberSize / 2;
+    constexpr u32 x = kNumberLeft;
     static_assert(kNumberSize < 30, "leave a gap between adjacent page numbers");
     // Let stock typeset the label at the box's left edge on the parameter baseline.
-    lfoParameterCaption(bank, c, x, 45, "lfo");
+    if (c.caption) {
+        c.caption(bank.heading);
+    }
     for (u32 i = 0; i < 4; ++i) {
         const u32 y = 66 + i * 30 - kNumberSize / 2;
         const u32 bit = 1u << i;

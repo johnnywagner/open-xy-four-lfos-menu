@@ -29,13 +29,14 @@ void fill(void*, u32 x, u32 y, u32 w, u32 h, u8 level)
 }
 constexpr LfoCanvas canvas{nullptr, fill};
 u32 headings;
-void heading(u32 x, u32 baseline, const char* text)
+void heading(u8 shade)
 {
-    if (x == 437 && baseline == 45 && text[0] == 'l' && text[1] == 'f' &&
-        text[2] == 'o' && !text[3]) ++headings;
+    if (shade == 75 && lfoPage.x == 437 && lfoPage.baseline == 45 &&
+        lfoPage.text[0] == 'l' && lfoPage.text[1] == 'f' && lfoPage.text[2] == 'o' &&
+        !lfoPage.text[3]) ++headings;
     else outside = true;
 }
-constexpr LfoEditorCanvas editorCanvas{canvas, heading};
+constexpr LfoCanvas editorCanvas{nullptr, fill, heading};
 
 // All four dots are solid. Only clearing a slot dims its dot.
 bool matchesCircle(u32 left, u8 ink, u32 titleY)
@@ -84,7 +85,7 @@ u8 headingPeak(u32 left, u32 titleY)
 
 int main()
 {
-    LfoBank bank{};
+    Frame bank{};
     bank.visible = true;
     // Every empty/off/on combination, even when all assigned slots are off.
     for (u32 pool = 0; pool < 16; ++pool) {
@@ -139,7 +140,6 @@ int main()
                 fill(nullptr, 0, 0, 480, 222, 0);
                 writes = 0;
                 headings = 0;
-                bank.feedback = kLfoEditorCaption;
                 draw(bank, editorCanvas);
                 bank.feedback = 0;
                 CHECK(headings == (many ? 1u : 0u));
@@ -476,7 +476,7 @@ int main()
     }
     // If no intermediate timer updates reach the display, the box still
     // takes six separate draws to return. A new turn or Shift takes priority.
-    bank = {0, 3, 0, {}, false, true, true, false};
+    bank = {{0, 3, 0, {}, false, true, true, false}};
     bank.feedback = 1;
     draw(bank, canvas);
     const u32 hidden = image[90][60];
@@ -503,7 +503,7 @@ int main()
     // Between two draws, three detents on knob one and a single step on
     // knob two. Editing and opening use the destination throughout.
     if constexpr (kTypeCount >= 4) {
-        bank = {0, 15, 15, {}, false, false, true, false};
+        bank = {{0, 15, 15, {}, false, false, true, false}};
         draw(bank, canvas);
         bank.menu = true;
         draw(bank, canvas);
@@ -527,7 +527,7 @@ int main()
         CHECK(image[y(1)][7] == dim[0]);
     }
     // M4 follows the last real edit in this menu visit, including bypassed slots.
-    bank = {0, 15, 15, {}, false, false, true, false};
+    bank = {{0, 15, 15, {}, false, false, true, false}};
     CHECK(control(bank, {4, 0, true}).action == A::Menu);
     bank.menu = true;
     const auto opens = [&](u32 slot) {

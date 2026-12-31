@@ -53,7 +53,7 @@ struct MenuEdits {
 /// @param bank Current logical slots.
 /// @param input One turn, click or M4 press.
 /// @return At most one edit. The SDK retains routing, storage and step locks.
-LfoEdit control(const LfoBank& bank, const LfoInput& input)
+LfoEdit chooseEdit(const LfoBank& bank, const LfoInput& input)
 {
     using A = LfoAction;
     static MenuEdits edits{};
@@ -61,7 +61,7 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
         const u32 pool = bank.assigned;
         if (!bank.menu && input.shift) {
             edits.count = 0;
-            return {A::Menu};
+            return {A::Menu, !pool && !bank.visible ? 0u : 4u};
         }
         if (bank.menu) {
             for (u32 i = edits.count; i; --i) {
@@ -121,13 +121,51 @@ LfoEdit control(const LfoBank& bank, const LfoInput& input)
         return {A::Clear, slot};
     }
     edits.remember(slot);
-    return {A::Choose, slot, kTypes[target - 1]};
+    const u32 type = kTypes[target - 1];
+    LfoEdit edit{A::Choose, slot, type, !assigned || bool(bank.enabled & bit)};
+    if (!bank.aux) {
+        // Factory controls, in instrument ID order with Duck (6) last.
+        constexpr u16 kDefaults[][5] = {
+            {14848, 16384, 19000, 16384, 0}, {8704, 19000, 2000, 2000, 0},
+            {9168, 5024, 2000, 24000, 0}, {19024, 19000, 2000, 0, 0},
+            {0, 22937, 16384, 16384, 32767},
+        };
+        static_assert(kTypeCount == 5 && kTypes[0] == 0 && kTypes[1] == 1 && kTypes[2] == 2 &&
+                      kTypes[3] == 3 && kTypes[4] == 6 && kLfoValues == 5, "update factory defaults");
+        for (u32 i = 0; i < kLfoValues; ++i) {
+            edit.values[i] = kDefaults[target - 1][i];
+        }
+    }
+    return edit;
+}
+
+/// Controller-only. The display never reads the timers or menu history.
+Feedback feedback{};
+
+/// Interpret a gesture and remember which feedback to start on successful publication.
+LfoEdit control(const LfoBank& bank, const LfoInput& input)
+{
+    const auto edit = chooseEdit(bank, input);
+    feedback.request(bank, input, edit);
+    return edit;
+}
+
+/// Supply the display word from the controller's post-edit snapshot.
+u32 frame(const LfoBank& bank, const LfoInput* input, u32 (*micros)())
+{
+    return feedback.publish(bank, input, micros);
+}
+
+/// Run on the display task with the same slot and feedback state from one controller update.
+void paint(u32 track, u32 word, const LfoCanvas& canvas)
+{
+    draw(unpack(track, word), canvas);
 }
 
 /// M4 uses the dedicated controller and frame callbacks only.
 extern constexpr Hooks hooks{};
 /// Install the alternate controls and indicators together.
-extern constexpr LfoPage lfoPage{control, draw};
+extern constexpr LfoPage lfoPage{control, frame, paint, kNumberLeft, 45, "lfo"};
 } // namespace lfo_bank
 } // namespace extensions
 } // namespace opxy
