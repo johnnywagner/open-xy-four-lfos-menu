@@ -112,7 +112,15 @@ int main()
     CHECK(control(bank, tap).action == LfoAction::Show);
     CHECK(tick(bank).heading == 75); // The host refused the swap.
     CHECK(cycle() == 205 && tick(bank, 1000000).heading == 205);
-    CHECK(tick(bank, 250000).heading == 140);
+    LfoBank busy{};
+    busy.visible = true;
+    busy.retained = frame(bank, nullptr, micros);
+    const auto fading = tick(busy, 250000);
+    CHECK(fading.heading == 140 && fading.selected == bank.selected);
+    CHECK(fading.assigned == bank.assigned && fading.enabled == bank.enabled);
+    CHECK(tick(bank).heading == 140);
+    busy.retained = 0xabcdeff;
+    CHECK(frame(busy, nullptr, micros) == busy.retained);
     CHECK(cycle() == 205 && tick(bank, 1250000).heading == 140);
     CHECK(tick(bank, 250000).heading == 75);
     CHECK(cycle() == 205);

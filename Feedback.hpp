@@ -148,6 +148,14 @@ struct Feedback {
             intensity = kRest;
             return 0;
         }
+        if (bank.retained) {
+            // No fresh rows. Hold the menu exactly as drawn, but keep the editor fade running.
+            if (bank.retained & 4) {
+                return bank.retained;
+            }
+            intensity = shade(bank.track, false, micros);
+            return (bank.retained & ((1u << 20) - 1)) | (intensity << 20);
+        }
         u8 steps[4] = {};
         const u32 active = menu.update(micros, bank, clearing ? nullptr : input, steps);
         const u32 width = bank.menu ? 6 : 4;
